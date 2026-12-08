@@ -1818,7 +1818,7 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
     payload = {
         "c": 1 if connected else 0,
         "s": store.panel_counters(cids),
-        "d": store.panel_archive(cids, 40, 30),
+        "d": store.panel_archive(cids, 40,200),
         "st": {
             "ai": st.get("autoai", "0"),
             "afk": st.get("afk", "0"),
@@ -1949,7 +1949,7 @@ async def needs_connection(message: Message) -> bool:
         return False
     if stored_connected(message.from_user.id):
         return False
-    if message.text and message.text.split()[0].lower() in OFFLINE_OK:
+    if message.text and message.text.split()[0].lower().lstrip("/") in {c.lstrip("/") for c in OFFLINE_OK}:
         return False
     await message.answer(CONNECT_GUIDE, parse_mode="HTML")
     return True
