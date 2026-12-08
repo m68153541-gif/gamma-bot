@@ -125,6 +125,10 @@
     pointer-events:none;z-index:40;border:1px solid #3d6b96;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .hide{display:none}
+  .syncbar{position:fixed;left:10px;right:10px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:35;
+    background:#1c2a38;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
+    border-radius:16px;padding:11px 12px;display:flex;gap:8px;align-items:center;
+    box-shadow:0 10px 28px rgba(0,0,0,.45)}
   .pill{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#22303f;color:#cfe2f5;flex:0 0 auto}
   .hint{font-size:11.5px;color:#7d90a4;margin-top:8px;text-align:center}
   body.compact .card{padding:9px 11px;border-radius:16px}
@@ -257,6 +261,11 @@
   <button class="tab" data-go="commands"><span class="g">⌘</span>Команды</button>
 </nav>
 
+<div id="syncbar" class="syncbar hide">
+  <div class="grow" id="syncLabel" style="font-size:13px;line-height:1.35"></div>
+  <button class="btn small" data-sync-ok>Отправить</button>
+  <button class="btn small ghost" data-sync-no>Позже</button>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
