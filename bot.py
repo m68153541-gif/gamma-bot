@@ -20,6 +20,7 @@ from aiogram.types import (
     BufferedInputFile,
     BusinessConnection,
     CallbackQuery,
+    ErrorEvent,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
@@ -206,7 +207,7 @@ dp = Dispatcher()
 last_request: dict[int, float] = {}
 
 ADMIN_ID = 8513244807
-BOT_VERSION = "1.26.0"
+BOT_VERSION = "1.26.1"
 
 CHANNEL_USERNAME = (os.getenv("REQUIRED_CHANNEL") or "@Geto1p1p1p1p").strip()
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}"
@@ -349,6 +350,19 @@ class UserTracker(BaseMiddleware):
 
 
 dp.message.middleware(UserTracker())
+
+
+@dp.error()
+async def on_handler_error(event: ErrorEvent) -> bool:
+    log.exception("Ошибка обработчика: %s", event.exception)
+    update = getattr(event, "update", None)
+    message = getattr(update, "message", None)
+    if message is not None:
+        try:
+            await message.answer("⚠️ Внутренняя ошибка. Попробуйте ещё раз через пару секунд.")
+        except Exception:
+            pass
+    return True
 
 
 def is_admin(message: Message) -> bool:
@@ -515,7 +529,11 @@ async def on_business_connection(connection: BusinessConnection) -> None:
     try:
         await connection.bot.send_message(
             chat_id=connection.user.id,
-            text=await main_menu_text(connection.user.id, connected=connection.is_enabled),
+            text=await main_menu_text(
+                connection.user.id,
+                connected=connection.is_enabled,
+                bot_obj=connection.bot,
+            ),
             parse_mode="HTML",
             reply_markup=MENU_KB,
         )
@@ -576,7 +594,7 @@ async def remember_business_message(message: Message) -> None:
 
     known = known_connection(cid)
     if known is None:
-        known = await refresh_connection(bot, cid)
+        known = await refresh_connection(message.bot, cid)
     if known is None:
         info = {
             "user_id": None,
@@ -1353,15 +1371,24 @@ MENU_COMMANDS = (
 )
 
 
-async def live_connection(user_id: int) -> tuple[str, dict] | None:
+async def live_connection(user_id: int, bot_obj: Bot | None = None) -> tuple[str, dict] | None:
     try:
-        candidates = list(connections_for(user_id).items())
+        candidates = list(connections_for(user_id).items())[:5]
     except Exception as exc:
         log.warning("Не удалось прочитать подключения: %s", type(exc).__name__)
         return None
     for cid, info in candidates:
-        fresh = await refresh_connection(bot, cid)
-        actual = fresh if fresh is not None else info
+        actual = info
+        if bot_obj is not None:
+            try:
+                fresh = await asyncio.wait_for(refresh_connection(bot_obj, cid), timeout=6)
+            except Exception as exc:
+                log.warning("Проверка подключения %s не удалась: %s", cid, type(exc).__name__)
+                fresh = None
+            if fresh is None:
+                # не подтвердили у Telegram — не показываем «подключено»
+                continue
+            actual = fresh
         if not actual.get("enabled"):
             continue
         owner = connection_owner(actual)
@@ -1371,15 +1398,19 @@ async def live_connection(user_id: int) -> tuple[str, dict] | None:
     return None
 
 
-async def business_menu_state(user_id: int) -> str:
-    if await live_connection(user_id) is None:
+async def business_menu_state(user_id: int, bot_obj: Bot | None = None) -> str:
+    if await live_connection(user_id, bot_obj) is None:
         return "⚪ Не подключён"
     return "✅ Подключено"
 
 
-async def main_menu_text(user_id: int, connected: bool | None = None) -> str:
+async def main_menu_text(
+    user_id: int,
+    connected: bool | None = None,
+    bot_obj: Bot | None = None,
+) -> str:
     if connected is None:
-        status = await business_menu_state(user_id)
+        status = await business_menu_state(user_id, bot_obj)
     else:
         status = "✅ Подключено" if connected else "⚪ Не подключён"
     return (
@@ -1545,7 +1576,7 @@ async def cmd_start(message: Message) -> None:
     if message.from_user is None:
         return
     await message.answer(
-        await main_menu_text(message.from_user.id),
+        await main_menu_text(message.from_user.id, bot_obj=message.bot),
         parse_mode="HTML",
         reply_markup=MENU_KB,
     )
