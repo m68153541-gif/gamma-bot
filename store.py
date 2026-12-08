@@ -10,7 +10,7 @@ import os
 import sqlite3
 import threading
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 DB_PATH = Path(os.getenv("DB_PATH", "data/bot.db"))
@@ -75,6 +75,22 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS viewers (
     user_id INTEGER PRIMARY KEY,
     added_at TEXT NOT NULL
+)""",
+    """CREATE TABLE IF NOT EXISTS mutes (
+    connection_id TEXT NOT NULL,
+    chat_id INTEGER NOT NULL,
+    muted_username TEXT,
+    by_user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (connection_id, chat_id)
+)""",
+    """CREATE TABLE IF NOT EXISTS prompt_orders (
+    user_id INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    purchased_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    issued INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, key)
 )""",
     """CREATE TABLE IF NOT EXISTS chats (
     connection_id TEXT NOT NULL,
@@ -198,6 +214,11 @@ def init() -> None:
             _turso.request([(sql, ()) for sql in SCHEMA])
         else:
             connect()
+    for statement in SCHEMA:
+        try:
+            _write(statement)
+        except Exception:
+            pass
     for statement in (
         "ALTER TABLE messages ADD COLUMN author_id INTEGER",
         "ALTER TABLE messages ADD COLUMN author_username TEXT",
@@ -666,6 +687,67 @@ def peer_messages(connection_id: str, chat_id: int, limit: int = 60) -> list[dic
         }
         for r in reversed(rows)
     ]
+
+
+def set_mute(connection_id: str, chat_id: int, muted_username: str, by_user_id: int) -> None:
+    _write(
+        "INSERT INTO mutes (connection_id, chat_id, muted_username, by_user_id, created_at)"
+        " VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT(connection_id, chat_id) DO UPDATE SET"
+        " muted_username = excluded.muted_username, by_user_id = excluded.by_user_id,"
+        " created_at = excluded.created_at",
+        (connection_id, int(chat_id), _clean_handle(muted_username), int(by_user_id), now_iso()),
+    )
+
+
+def get_mute(connection_id: str, chat_id: int) -> dict | None:
+    rows = _rows(
+        "SELECT * FROM mutes WHERE connection_id = ? AND chat_id = ?",
+        (connection_id, int(chat_id)),
+    )
+    return rows[0] if rows else None
+
+
+def drop_mute(connection_id: str, chat_id: int) -> None:
+    _write("DELETE FROM mutes WHERE connection_id = ? AND chat_id = ?", (connection_id, int(chat_id)))
+
+
+def quote_prompt(user_id: int, key: str, days: int = 7) -> str:
+    exp = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat(timespec="seconds")
+    _write(
+        "INSERT INTO prompt_orders (user_id, key, purchased_at, expires_at, issued)"
+        " VALUES (?, ?, ?, ?, 0)"
+        " ON CONFLICT(user_id, key) DO UPDATE SET"
+        " purchased_at = excluded.purchased_at, expires_at = excluded.expires_at, issued = 0",
+        (int(user_id), key, now_iso(), exp),
+    )
+    return exp
+
+
+def prompt_orders(user_id: int) -> dict[str, dict]:
+    rows = _rows("SELECT * FROM prompt_orders WHERE user_id = ?", (int(user_id),))
+    return {r["key"]: r for r in rows}
+
+
+def prompt_order(user_id: int, key: str) -> dict | None:
+    return prompt_orders(user_id).get(key)
+
+
+def prompt_active(user_id: int, key: str) -> dict | None:
+    row = prompt_order(user_id, key)
+    if not row:
+        return None
+    try:
+        exp = datetime.fromisoformat(row["expires_at"])
+    except Exception:
+        return None
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    return row if exp > datetime.now(timezone.utc) else None
+
+
+def mark_prompt_issued(user_id: int, key: str) -> None:
+    _write("UPDATE prompt_orders SET issued = 1 WHERE user_id = ? AND key = ?", (int(user_id), key))
 
 
 def save_touch() -> None:

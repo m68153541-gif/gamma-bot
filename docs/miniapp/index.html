@@ -6,134 +6,183 @@
 <title>A-Gamma — панель</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root{--bg:#0d141d;--card:#18222e;--line:rgba(255,255,255,.08);--txt:#e9eff6;--dim:#8ea1b4;--accent:#3fa9f5}
+  :root{
+    --bg:#111419; --card:#191e26; --card2:#141820; --line:rgba(255,255,255,.075);
+    --txt:#e7ebf0; --dim:#8b98a7; --accent:#8fb0cf; --warm:#d9a86c;
+  }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-  body{padding-bottom:calc(92px + env(safe-area-inset-bottom));
-    background-image:radial-gradient(circle at 15% 0%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 55%),
-                     radial-gradient(circle at 95% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 45%);
-    background-attachment:fixed;overflow-x:hidden}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom));overflow-x:hidden;
+    background-image:radial-gradient(900px 380px at 82% -12%,rgba(143,176,207,.09),transparent 62%),
+                     radial-gradient(700px 320px at 0% 0%,rgba(217,168,108,.05),transparent 60%);
+    background-attachment:fixed}
   .snowfall{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-  .flake{position:absolute;top:-12px;color:#dbeaff;opacity:.55;animation:fall linear infinite}
-  @keyframes fall{0%{transform:translateY(-10px) translateX(0) rotate(0)}100%{transform:translateY(105vh) translateX(24px) rotate(220deg)}}
-  .wrap{padding:10px 12px 6px;max-width:720px;margin:0 auto;position:relative;z-index:2}
-  .head{background:linear-gradient(165deg,#1b2836,#131c26);border:1px solid var(--line);border-radius:24px;
-    padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}
-  .caps{font-size:11px;letter-spacing:.4px;color:var(--dim)}
-  .head h1{margin:2px 0 0;font-size:25px;font-weight:700;letter-spacing:-.5px;position:relative}
+  .flake{position:absolute;top:-14px;color:#dbe7f5;opacity:.35;animation:fall linear infinite}
+  @keyframes fall{0%{transform:translateY(-12px) translateX(0) rotate(0)}100%{transform:translateY(105vh) translateX(16px) rotate(200deg)}}
+  .wrap{padding:12px 12px 6px;max-width:720px;margin:0 auto;position:relative;z-index:2}
+
+  .head{display:flex;align-items:center;gap:12px;margin:2px 2px 14px}
+  .caps{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#6f7d8d}
+  .head h1{margin:3px 0 0;font-size:26px;font-weight:700;letter-spacing:-.6px}
   .acts{margin-left:auto;display:flex;gap:8px}
-  .circ{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#1e2b3a;
-    color:#cfe2f5;font-size:17px;display:grid;place-items:center;cursor:pointer}
-  .user{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
-    border-radius:18px;padding:10px 12px;margin-bottom:14px}
-  .ava{width:40px;height:40px;border-radius:50%;background:#243343;display:grid;place-items:center;
-    font-weight:700;color:var(--accent);font-size:16px;overflow:hidden;flex:0 0 auto}
-  .ava img{width:100%;height:100%;object-fit:cover}
+  .circ{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card2);
+    color:#bccbdb;font-size:16px;display:grid;place-items:center;cursor:pointer;transition:.15s}
+  .circ:active{transform:scale(.94)}
+
+  .user{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:11px 12px;margin-bottom:16px}
+  .ava{width:40px;height:40px;border-radius:50%;background:#222a35;display:grid;place-items:center;
+    font-weight:700;color:var(--accent);font-size:15px;overflow:hidden;flex:0 0 auto}
+  .ava img,.dlg .av img,.mav img{width:100%;height:100%;object-fit:cover;display:block}
   .who{font-size:15px;font-weight:600;line-height:1.15}
   .sid{font-size:12px;color:var(--dim);margin-top:3px;display:flex;align-items:center;gap:8px}
   .copy{border:none;background:none;color:var(--accent);font-size:12px;padding:0;cursor:pointer}
-  .sec{font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);
-    margin:16px 4px 8px;display:flex;align-items:center;gap:8px;position:relative}
-  .sec .stitle{position:relative;padding-right:2px}
-  .sec .snow{position:absolute;inset:-6px -4px;pointer-events:none;overflow:visible}
-  .sec .snow i{position:absolute;color:#cfe6ff;opacity:.8;font-style:normal;animation:flakePulse 2.4s ease-in-out infinite}
-  @keyframes flakePulse{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:.9;transform:translateY(-2px)}}
-  .cnt{background:#22303f;color:#cfe2f5;border-radius:999px;padding:2px 9px;font-size:11px;letter-spacing:0}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+
+  .sec{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#78869a;
+    margin:18px 4px 9px;display:flex;align-items:center;gap:8px;position:relative}
+  .sec .stitle{position:relative}
+  .sec .snow{position:absolute;inset:-7px -5px;pointer-events:none;overflow:visible}
+  .sec .snow i{position:absolute;color:#cfe0f2;opacity:.7;font-style:normal;animation:flakePulse 2.6s ease-in-out infinite}
+  @keyframes flakePulse{0%,100%{opacity:.2;transform:translateY(0)}50%{opacity:.8;transform:translateY(-2px)}}
+  .cnt{background:#212833;color:#c2d2e2;border-radius:8px;padding:2px 8px;font-size:11px;letter-spacing:.02em}
+
+  .chips{display:flex;gap:7px;overflow-x:auto;padding:1px 2px 12px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
-  .chip{white-space:nowrap;border:1px solid var(--line);background:#1a2532;color:#cbd9e6;border-radius:999px;
-    padding:9px 16px;font-size:14px;cursor:pointer;font-family:inherit}
-  .chip.on{background:color-mix(in srgb,var(--accent) 30%,#16202b);border-color:var(--accent);color:#eaf4ff;font-weight:600}
-  .search{display:flex;align-items:center;gap:10px;background:#16202b;border:1px solid var(--line);
-    border-radius:16px;padding:13px 14px;margin:0 0 12px}
+  .chip{white-space:nowrap;border:1px solid var(--line);background:var(--card2);color:#b7c5d4;
+    border-radius:10px;padding:8px 14px;font-size:13.5px;cursor:pointer;font-family:inherit;transition:.15s}
+  .chip.on{background:#222c39;border-color:#3f5568;color:#e9f2fb;font-weight:600}
+  .subchips{display:flex;gap:6px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none}
+  .subchips::-webkit-scrollbar{display:none}
+  .subchip{white-space:nowrap;border:1px solid transparent;background:none;color:#8b98a7;
+    border-radius:8px;padding:6px 11px;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .subchip.on{background:#1e2530;color:#dbe7f3;border-color:var(--line);font-weight:600}
+
+  .search{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 13px;margin:0 0 12px}
   .search input{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:15px;font-family:inherit}
-  .search input::placeholder{color:#6d7f91}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
-  .card h3{margin:0 0 4px;font-size:16px;font-weight:600}
-  .card p{margin:0;font-size:13px;color:var(--dim);line-height:1.45}
+  .search input::placeholder{color:#65717f}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:9px}
+  .card h3{margin:0 0 4px;font-size:15.5px;font-weight:600}
+  .card p{margin:0;font-size:13px;color:var(--dim);line-height:1.5}
   .row{display:flex;align-items:center;gap:12px}
   .grow{flex:1;min-width:0}
-  .row + .row{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-  .ico{width:38px;height:38px;border-radius:12px;background:#22303f;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
-  .dlg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 12px;margin-bottom:9px;
-    display:flex;gap:11px;align-items:center;cursor:pointer}
-  .dlg .av{width:44px;height:44px;border-radius:50%;background:#243343;display:grid;place-items:center;
-    font-weight:700;color:var(--accent);font-size:15px;flex:0 0 auto}
-  .dlg .nm{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .row + .row{margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}
+  .ico{width:36px;height:36px;border-radius:10px;background:#222a35;display:grid;place-items:center;
+    font-size:15px;flex:0 0 auto;overflow:hidden}
+
+  .dlg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 11px;margin-bottom:8px;
+    display:flex;gap:11px;align-items:center;cursor:pointer;transition:.12s}
+  .dlg:active{background:#1d232c}
+  .dlg .av{width:42px;height:42px;border-radius:50%;background:#222a35;display:grid;place-items:center;
+    font-weight:700;color:var(--accent);font-size:15px;flex:0 0 auto;overflow:hidden}
+  .dlg .nm{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .dlg .pv{font-size:12.5px;color:var(--dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .dlg .tm{font-size:11.5px;color:#6d7f91;margin-left:auto;align-self:flex-start;flex:0 0 auto}
-  .badge{font-size:10px;padding:1px 6px;border-radius:999px;background:#2a3a4c;color:#b8cde2;font-weight:600}
-  .badge.d{background:#4a2330;color:#ffb3c1}
-  .badge.e{background:#3c3520;color:#ffe08a}
-  .badge.m{background:#1f3d46;color:#8fe3f0}
-  .empty{text-align:center;padding:30px 18px;background:var(--card);border:1px solid var(--line);border-radius:20px}
-  .empty .big{width:60px;height:60px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
-    background:radial-gradient(circle,rgba(255,186,73,.20),rgba(255,186,73,.04));border:1px solid rgba(255,186,73,.35);font-size:26px}
-  .empty h3{margin:0 0 8px;font-size:17px}
-  .empty p{margin:0;color:var(--dim);font-size:13px;line-height:1.5}
-  .chathead{position:sticky;top:0;z-index:5;background:rgba(13,20,29,.96);backdrop-filter:blur(12px);
-    border:1px solid var(--line);border-radius:22px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .dlg .tm{font-size:11px;color:#69768a;margin-left:auto;align-self:flex-start;flex:0 0 auto}
+  .badge{font-size:10px;padding:1px 6px;border-radius:6px;background:#242e3a;color:#b6c9dc;font-weight:600}
+  .badge.d{background:#3c2229;color:#ffb8c4}
+  .badge.e{background:#3a3222;color:#f0d79a}
+  .badge.m{background:#1c333a;color:#93dbe8}
+  .badge.ok{background:#1e3a2c;color:#94e0b6}
+
+  .empty{text-align:center;padding:34px 20px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+  .empty .big{width:56px;height:56px;border-radius:14px;margin:0 auto 14px;display:grid;place-items:center;
+    background:#1e2530;border:1px solid var(--line);font-size:24px}
+  .empty h3{margin:0 0 8px;font-size:16.5px}
+  .empty p{margin:0;color:var(--dim);font-size:13px;line-height:1.55}
+
+  .chathead{position:sticky;top:0;z-index:5;background:rgba(17,20,25,.94);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:16px;padding:9px 11px;display:flex;align-items:center;
+    gap:10px;margin-bottom:12px}
   .msg{display:flex;gap:8px;margin-bottom:8px;align-items:flex-end}
-  .msg .mav{width:28px;height:28px;border-radius:50%;background:#243343;display:grid;place-items:center;
-    font-size:12px;font-weight:700;color:var(--accent);flex:0 0 auto}
-  .bub{max-width:78%;background:#1d2a38;border-radius:16px 16px 16px 6px;padding:8px 12px;font-size:14.5px;line-height:1.35;
-    border:1px solid var(--line);word-break:break-word}
+  .msg .mav{width:26px;height:26px;border-radius:50%;background:#222a35;display:grid;place-items:center;
+    font-size:11px;font-weight:700;color:var(--accent);flex:0 0 auto;overflow:hidden}
+  .bub{max-width:78%;background:#1b2129;border-radius:14px 14px 14px 5px;padding:8px 11px;font-size:14.5px;
+    line-height:1.38;border:1px solid var(--line);word-break:break-word}
   .msg.me{justify-content:flex-end}
-  .msg.me .bub{background:color-mix(in srgb,var(--accent) 26%,#16202b);border-radius:16px 16px 6px 16px}
-  .msg .meta{font-size:10.5px;color:#7d90a4;margin-top:4px;display:flex;gap:6px;align-items:center}
+  .msg.me .bub{background:#243140;border-radius:14px 14px 5px 14px}
+  .msg .meta{font-size:10.5px;color:#75839a;margin-top:4px;display:flex;gap:6px;align-items:center}
   .msg.me .meta{justify-content:flex-end}
   .tagd{color:#ff9db0;font-weight:600}
-  .tage{color:#ffe08a;font-weight:600}
-  .cmd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:9px;display:flex;gap:11px;align-items:flex-start}
-  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#bfe0ff;background:#22303f;
-    border:1px solid var(--line);border-radius:9px;padding:5px 9px;white-space:nowrap;flex:0 0 auto}
+  .tage{color:#f0d79a;font-weight:600}
+
+  .cmd{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin-bottom:8px;
+    display:flex;gap:10px;align-items:flex-start}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#bcd9f3;background:#222a35;
+    border:1px solid var(--line);border-radius:7px;padding:4px 8px;white-space:nowrap;flex:0 0 auto}
+  .code.long{white-space:normal;word-break:break-all;font-size:11px;line-height:1.4}
   .cmd .t{font-size:14.5px;font-weight:600;line-height:1.25}
-  .cmd .d{font-size:12.5px;color:var(--dim);margin-top:3px;line-height:1.4}
-  .cmd .cp{margin-left:auto;background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;padding:2px 4px}
-  .toggle{display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer}
+  .cmd .d{font-size:12.5px;color:var(--dim);margin-top:3px;line-height:1.45}
+  .cmd .cp{margin-left:auto;background:none;border:none;color:#7d8b9c;font-size:15px;cursor:pointer;padding:2px 4px}
+
+  .toggle{display:flex;align-items:center;gap:12px;padding:11px 2px;cursor:pointer}
   .toggle + .toggle{border-top:1px solid var(--line)}
   .toggle .tx{flex:1;min-width:0}
   .toggle .tx b{display:block;font-size:14.5px;font-weight:600}
   .toggle .tx span{font-size:12px;color:var(--dim)}
-  .sw{width:48px;height:28px;border-radius:999px;background:#2b3a4a;position:relative;transition:.18s;flex:0 0 auto}
-  .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#93a7ba;transition:.18s}
+  .sw{width:46px;height:26px;border-radius:999px;background:#2a3341;position:relative;transition:.18s;flex:0 0 auto}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+    background:#8fa0b3;transition:.18s}
   .sw.on{background:var(--accent)}
-  .sw.on::after{left:23px;background:#fff}
-  .btn{border:none;border-radius:14px;padding:12px 16px;font-size:14.5px;font-weight:600;cursor:pointer;
-    background:var(--accent);color:#04121e;font-family:inherit;width:100%}
-  .btn.ghost{background:#22303f;color:#cfe2f5;border:1px solid var(--line)}
-  .btn.danger{background:#55202c;color:#ffc9d3;border:1px solid #7d2c3c}
-  .btn.small{width:auto;padding:9px 15px;font-size:13.5px}
-  .btnrow{display:flex;gap:8px;margin-top:12px}
+  .sw.on::after{left:23px;background:#101419}
+
+  .btn{border:none;border-radius:11px;padding:11px 15px;font-size:14px;font-weight:600;cursor:pointer;
+    background:#26313e;color:#e6eff8;border:1px solid #38495b;font-family:inherit;width:100%;transition:.14s}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:#2f4a63;border-color:#3f6584;color:#eaf4ff}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:#b9c8d8}
+  .btn.danger{background:#3a2027;color:#ffc3ce;border:1px solid #5c2b36}
+  .btn.small{width:auto;padding:8px 13px;font-size:13px}
+  .btnrow{display:flex;gap:8px;margin-top:11px}
   .btnrow .btn{flex:1}
-  .bar{height:8px;border-radius:999px;background:#22303f;overflow:hidden;margin-top:10px}
+  .btn[disabled]{opacity:.5;pointer-events:none}
+
+  .bar{height:7px;border-radius:999px;background:#222a35;overflow:hidden;margin-top:10px}
   .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .18s linear}
-  .dots{display:flex;gap:12px;padding:4px 2px;flex-wrap:wrap}
-  .dot{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}
-  .dot.on{border-color:#dbeaff}
-  select,textarea{width:100%;background:#16202b;color:var(--txt);border:1px solid var(--line);
-    border-radius:12px;padding:12px;font-size:14px;font-family:inherit;resize:vertical}
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(13,20,29,.97);backdrop-filter:blur(16px);
-    border-top:1px solid var(--line);display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
-  .tab{flex:1;text-align:center;color:#6d7f91;font-size:10.5px;padding:3px 2px;cursor:pointer;border:none;background:none;font-family:inherit}
-  .tab .g{display:block;font-size:19px;line-height:1.2;margin-bottom:2px;opacity:.75}
+  .dots{display:flex;gap:10px;padding:4px 2px;flex-wrap:wrap}
+  .dot{width:26px;height:26px;border-radius:8px;border:2px solid transparent;cursor:pointer}
+  .dot.on{border-color:#c9dcec}
+
+  select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);
+    border-radius:10px;padding:11px;font-size:14px;font-family:inherit;resize:vertical}
+
+  .prompt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:9px}
+  .prompt .pt{display:flex;align-items:flex-start;gap:10px}
+  .prompt h3{margin:0;font-size:15px;font-weight:600}
+  .prompt .pd{font-size:12.5px;color:var(--dim);line-height:1.5;margin-top:4px}
+  .prompt .price{margin-left:auto;font-size:12px;color:var(--warm);font-weight:700;white-space:nowrap;
+    border:1px solid rgba(217,168,108,.32);border-radius:8px;padding:4px 8px;background:rgba(217,168,108,.08)}
+  .prompt .price.free{color:#9fd7b6;border-color:rgba(159,215,182,.3);background:rgba(159,215,182,.07)}
+  .prompt .how{margin-top:11px;padding-top:11px;border-top:1px solid var(--line);
+    font-size:12.5px;color:#a9b7c6;line-height:1.55}
+  .prompt .how b{color:#dbe7f3;font-weight:600}
+  .prompt .codebox{margin-top:9px;display:flex;align-items:center;gap:8px}
+  .prompt .codebox .code{flex:1;white-space:normal;word-break:break-all;font-size:11.5px}
+  .prompt .days{font-size:11.5px;color:#8ba6bd;margin-top:6px}
+
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,18,23,.97);
+    backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;min-width:64px;text-align:center;color:#677486;font-size:10px;padding:3px 4px;
+    cursor:pointer;border:none;background:none;font-family:inherit;transition:.15s}
+  .tab .g{display:block;font-size:18px;line-height:1.2;margin-bottom:3px;opacity:.7}
   .tab.on{color:var(--accent)}
   .tab.on .g{opacity:1}
-  .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);
-    background:#26486a;color:#eaf4ff;padding:10px 18px;border-radius:12px;font-size:13.5px;opacity:0;transition:.2s;
-    pointer-events:none;z-index:40;border:1px solid #3d6b96;max-width:88vw;text-align:center}
+
+  .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);
+    background:#243140;color:#e9f2fb;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;
+    pointer-events:none;z-index:40;border:1px solid #35495e;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .hide{display:none}
-  .syncbar{position:fixed;left:10px;right:10px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:35;
-    background:#1c2a38;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);
-    border-radius:16px;padding:11px 12px;display:flex;gap:8px;align-items:center;
-    box-shadow:0 10px 28px rgba(0,0,0,.45)}
-  .pill{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#22303f;color:#cfe2f5;flex:0 0 auto}
-  .hint{font-size:11.5px;color:#7d90a4;margin-top:8px;text-align:center}
-  body.compact .card{padding:9px 11px;border-radius:16px}
+  .pill{font-size:11px;padding:4px 9px;border-radius:8px;background:#222a35;color:#c2d2e2;flex:0 0 auto;
+    border:1px solid var(--line)}
+  .hint{font-size:11.5px;color:#75839a;margin-top:8px;text-align:center;line-height:1.5}
+
+  body.compact .card,body.compact .prompt{padding:10px 11px;border-radius:12px}
   body.compact .dlg{padding:7px 9px;margin-bottom:6px}
-  body.compact .sec{margin:10px 2px 6px}
+  body.compact .sec{margin:12px 2px 7px}
 </style>
 </head>
 <body>
@@ -190,32 +239,39 @@
     <div id="modDetail"></div>
   </section>
 
+  <section data-page="prompts" class="hide">
+    <div class="sec"><span class="stitle" data-snow>Промты</span> <span class="cnt" id="prCount">0</span></div>
+    <div class="card" style="background:var(--card2)">
+      <p style="font-size:12.5px;line-height:1.6">
+        Один промт — <b style="color:var(--warm)">250 ⭐</b> на 7 дней. После оплаты бот
+        один раз пришлёт код доступа: сохраните его. Ввести код — командой <b>/promt</b>.
+        Через неделю код перестаёт работать, промт покупается заново.
+        Администратору — бесплатно.
+      </p>
+    </div>
+    <div id="prList"></div>
+    <div id="prDetail"></div>
+  </section>
+
+  <section data-page="gifts" class="hide">
+    <div class="sec"><span class="stitle" data-snow>Подарки</span></div>
+    <div class="empty">
+      <div class="big">🎁</div>
+      <h3>Подарки будут в следующих версиях</h3>
+      <p>Здесь появятся подарки за звёзды: открытки, стикерпаки и подписки в подарок.
+         Пока их нет — но вкладка уже стоит на своём месте.</p>
+    </div>
+  </section>
+
   <section data-page="settings" class="hide">
     <div class="sec"><span class="stitle" data-snow>Система</span></div>
     <div class="card">
       <div class="toggle" data-toggle="haptic"><div class="ico">⚡</div>
-        <div class="tx"><b>Тактильный отклик</b><span>Вибрация</span></div><div class="sw" data-sw="haptic"></div></div>
+        <div class="tx"><b>Тактильный отклик</b><span>Вибрация на нажатия</span></div><div class="sw" data-sw="haptic"></div></div>
       <div class="toggle" data-toggle="sound"><div class="ico">🔊</div>
-        <div class="tx"><b>Звуки</b><span>Щелчок при переключении</span></div><div class="sw" data-sw="sound"></div></div>
+        <div class="tx"><b>Звуки</b><span>Тихий щелчок</span></div><div class="sw" data-sw="sound"></div></div>
       <div class="toggle" data-toggle="compact"><div class="ico">💬</div>
         <div class="tx"><b>Компактный вид</b><span>Плотнее списки</span></div><div class="sw" data-sw="compact"></div></div>
-      <div class="row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
-        <div class="ico">🎨</div><div class="grow"><b style="font-size:14.5px">Акцент</b>
-        <div style="font-size:12px;color:var(--dim)">Цвет подсветки</div></div></div>
-      <div class="dots" id="accentDots">
-        <div class="dot on" data-accent="#3fa9f5" style="background:#3fa9f5"></div>
-        <div class="dot" data-accent="#41c8e8" style="background:#41c8e8"></div>
-        <div class="dot" data-accent="#8b5cf6" style="background:#8b5cf6"></div>
-        <div class="dot" data-accent="#22c55e" style="background:#22c55e"></div>
-        <div class="dot" data-accent="#ef4444" style="background:#ef4444"></div>
-        <div class="dot" data-accent="#f59e0b" style="background:#f59e0b"></div>
-      </div>
-      <div class="row"><div class="ico">📶</div><div class="grow"><b style="font-size:14.5px">Задержка сети</b>
-        <div style="font-size:12px;color:var(--dim)" id="pingState">Нажмите для проверки</div></div>
-        <button class="btn small ghost" id="pingBtn">тест</button></div>
-      <div class="row"><div class="ico" style="background:#3a2028">🗑</div><div class="grow"><b style="font-size:14.5px">Очистить кэш</b>
-        <div style="font-size:12px;color:var(--dim)">Удерживайте 1.2 с</div></div>
-        <button class="btn small" id="cacheBtn" style="background:#7f2c3a;color:#ffd9df">Удерживайте</button></div>
     </div>
 
     <div class="sec"><span class="stitle" data-snow>ИИ-автоответчик</span></div>
@@ -223,16 +279,20 @@
       <div class="toggle" data-toggle="autoai"><div class="ico">🤖</div>
         <div class="tx"><b>Отвечать вместо меня</b><span>Пока вы офлайн</span></div><div class="sw" data-sw="autoai"></div></div>
       <div class="toggle" data-toggle="afk"><div class="ico">🕐</div>
-        <div class="tx"><b>Режим AFK</b><span>Тот же автоответ, отдельный статус</span></div><div class="sw" data-sw="afk"></div></div>
+        <div class="tx"><b>Режим AFK</b><span>Тот же автоответ под другим статусом</span></div><div class="sw" data-sw="afk"></div></div>
       <div style="margin-top:12px">
-        <b style="font-size:14px">Формат ответа</b>
+        <b style="font-size:13.5px">Формат ответа</b>
         <select id="autoFormat" style="margin-top:8px">
           <option value="text">Текст</option><option value="short">Коротко</option><option value="formal">Официально</option>
         </select>
-        <b style="font-size:14px;display:block;margin-top:14px">Что отвечать</b>
+        <b style="font-size:13.5px;display:block;margin-top:13px">Что отвечать</b>
         <textarea id="autoPrompt" rows="3" placeholder="Например: я на встрече, вернусь после 18:00" style="margin-top:8px"></textarea>
-        <button class="btn" id="autoSave" style="margin-top:10px">Сохранить в боте</button>
-        <div class="hint">Автоответ включает бот: настройки применяются на его стороне.</div>
+      </div>
+      <div class="hint">Переключатели только показывают состояние. Включить в боте:
+        <b>/autoai on</b>, выключить — <b>/autoai off</b>.</div>
+      <div class="btnrow">
+        <button class="btn ghost" data-copy="/autoai on">Скопировать «включить»</button>
+        <button class="btn ghost" data-copy="/autoai off">«выключить»</button>
       </div>
     </div>
 
@@ -247,6 +307,12 @@
 
   <section data-page="commands" class="hide">
     <div class="sec"><span class="stitle" data-snow>Команды</span> <span class="cnt" id="cmdCount">0</span></div>
+    <div class="subchips" id="cmdChips">
+      <button class="subchip on" data-cfilter="gen">Общие</button>
+      <button class="subchip" data-cfilter="adm">Админские</button>
+      <button class="subchip" data-cfilter="hid">Скрытые</button>
+      <button class="subchip" data-cfilter="all">Все</button>
+    </div>
     <div class="search">🔍<input id="cmdSearch" placeholder="Поиск по команде"></div>
     <div id="cmdList"></div>
   </section>
@@ -257,91 +323,153 @@
   <button class="tab" data-go="deleted"><span class="g">🗑</span>Удалёнки</button>
   <button class="tab" data-go="burn"><span class="g">🔥</span>Сгорающее</button>
   <button class="tab" data-go="modules"><span class="g">🧩</span>Модули</button>
+  <button class="tab" data-go="prompts"><span class="g">🧪</span>Промты</button>
+  <button class="tab" data-go="gifts"><span class="g">🎁</span>Подарки</button>
   <button class="tab" data-go="settings"><span class="g">⚙️</span>Настройки</button>
   <button class="tab" data-go="commands"><span class="g">⌘</span>Команды</button>
 </nav>
 
-<div id="syncbar" class="syncbar hide">
-  <div class="grow" id="syncLabel" style="font-size:13px;line-height:1.35"></div>
-  <button class="btn small" data-sync-ok>Отправить</button>
-  <button class="btn small ghost" data-sync-no>Позже</button>
-</div>
 <div class="toast" id="toast"></div>
 
 <script>
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0d141d'); tg.setBackgroundColor('#0d141d'); } catch(e){} }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#111419'); tg.setBackgroundColor('#111419'); } catch(e){} }
 const BOT = 'gamma_zyzabot';
 
 const TITLES = {archive:'Архив чатов', chat:'Диалог', deleted:'Удалённые', burn:'Сгорающее',
-                modules:'Модули', settings:'Настройки', commands:'Команды'};
+                modules:'Модули', prompts:'Промты', gifts:'Подарки',
+                settings:'Настройки', commands:'Команды'};
 const KEY = 'agamma.panel.v3';
-const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[], st:{}, mods:[]};
+const PRICE = 250;
+const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[], st:{}, mods:[], adm:0, own:{}, sec:{}};
 
-const COMMANDS = [
-  ['/start','Главное меню','Профиль, статус и кнопки панели.'],
-  ['/help','Как пользоваться','Текст, фото и режимы.'],
-  ['/autoai on','Автоответ вкл','ИИ отвечает вместо вас, пока вы офлайн.'],
-  ['/autoai off','Автоответ выкл','Отключает автоответы.'],
-  ['/vopros','О боте','Что умеет A-Gamma.'],
-  ['/aboutme','Что я о тебе знаю','Сводка по переписке.'],
-  ['/repley','Диалоги и родство','Кто с кем общается.'],
-  ['/reset','Очистить контекст','Начать разговор заново.'],
-  ['/dir','Агрессивный режим','Короче и жёстче.'],
-  ['/andir','Спокойный режим','Обычный тон.'],
-  ['/adm','Telegram Business','Подключение бизнес-аккаунта.'],
-  ['/biz','Диагностика','Админ: что видит Telegram.'],
-  ['/personal','Личный бот','Копия бота под вас.'],
-  ['/tech','Техническое состояние','Админ: версия и аптайм.']
+const CMDS = [
+  {c:'/start', t:'Главное меню', d:'Профиль, статус подключения и кнопки панели.', k:'gen'},
+  {c:'/help', t:'Как пользоваться', d:'Короткая инструкция по боту и режимам.', k:'gen'},
+  {c:'/vopros', t:'О боте', d:'Что умеет A-Gamma и на чём сделан.', k:'gen'},
+  {c:'/aboutme', t:'Что я о тебе знаю', d:'Сводка по вашей переписке. Нужно подключение.', k:'gen'},
+  {c:'/repley', t:'Диалоги и родство', d:'Разбор диалогов аккаунта: кто кем приходится.', k:'gen'},
+  {c:'/reset', t:'Очистить контекст', d:'Начать разговор с чистого листа.', k:'gen'},
+  {c:'/dir', t:'Агрессивный режим', d:'Резче и язвительнее, но по делу.', k:'gen'},
+  {c:'/andir', t:'Спокойный режим', d:'Обычный доброжелательный тон.', k:'gen'},
+  {c:'/autoai on', t:'Автоответ включить', d:'ИИ отвечает вместо вас, пока вы офлайн.', k:'gen'},
+  {c:'/autoai off', t:'Автоответ выключить', d:'Отключает автоответы.', k:'gen'},
+  {c:'/promts', t:'Каталог промтов', d:'Список промтов, цены и кнопки покупки.', k:'gen'},
+  {c:'/promt', t:'Ввести код промта', d:'Открывает ввод кода доступа промта.', k:'gen'},
+  {c:'/adm', t:'Подключение Business', d:'Как подключить Telegram Business к боту.', k:'gen'},
+  {c:'/personal', t:'Личный бот', d:'Своя копия бота по токену от @BotFather.', k:'gen'},
+  {c:'/mute', t:'Мут собеседника', d:'В бизнес-чате: его сообщения удаляются.', k:'gen'},
+  {c:'/unmute', t:'Снять мут', d:'Возвращает сообщения собеседника.', k:'gen'},
+  {c:'/spam 5 текст', t:'Повтор сообщения', d:'До 10 повторов с паузой.', k:'gen'},
+
+  {c:'/users', t:'Пользователи', d:'Список всех, кто писал боту. Только админ.', k:'adm'},
+  {c:'/broadcast', t:'Рассылка', d:'Сообщение всем пользователям базы. Только админ.', k:'adm'},
+  {c:'/tech', t:'Техническое состояние', d:'Версия, аптайм, модели. Только админ.', k:'adm'},
+  {c:'/biz', t:'Диагностика подключений', d:'Что Telegram реально отдаёт по каждому подключению.', k:'adm'},
+
+  {c:'/promt', pkey:'mood', t:'Анализ тона', d:'Настроение переписки и каждого участника.', k:'hid'},
+  {c:'/promt', pkey:'summary', t:'Пересказ переписки', d:'Пять пунктов: о чём говорили и что решили.', k:'hid'},
+  {c:'/promt', pkey:'archive', t:'Архив диалога', d:'Последние 100 сообщений переписки.', k:'hid'},
+  {c:'/promt', pkey:'balance', t:'Кто больше пишет', d:'Баланс сообщений в диалоге.', k:'hid'},
+  {c:'/promt', pkey:'words', t:'Частые слова', d:'Самые частые слова переписки.', k:'hid'},
+  {c:'/promt', pkey:'export', t:'Выгрузка диалога', d:'Переписка одним текстовым файлом.', k:'hid'},
+  {c:'/promt', pkey:'dossier', t:'Досье на человека', d:'Характер, интересы и как общаться.', k:'hid'},
+  {c:'/promt', pkey:'search', t:'Поиск по базе', d:'Находит слово во всех сообщениях.', k:'hid'},
+  {c:'/promt', pkey:'stats', t:'Статистика базы', d:'Сколько сообщений и чатов в архиве.', k:'hid'},
+  {c:'/promt', pkey:'top', t:'Топ диалогов', d:'Самые активные чаты.', k:'hid'},
+  {c:'/promt', pkey:'integrity', t:'Целостность базы', d:'Проверка таблиц и битых связей.', k:'hid'},
+  {c:'/promt', pkey:'tech', t:'Техническое состояние', d:'Версия, аптайм, модели.', k:'hid'},
+  {c:'/promt', pkey:'lerwaxi', t:'Язык Lerwaxi Mi', d:'Бот переходит на выдуманный язык.', k:'hid'},
+  {c:'/promt', pkey:'poet', t:'Режим поэта', d:'Отвечает стихами.', k:'hid'},
+  {c:'/promt', pkey:'mentor', t:'Наставник', d:'Объясняет по шагам, как учитель.', k:'hid'}
 ];
+
+const PROMPTS = [
+  {k:'mood', n:'Анализ тона', d:'Настроение переписки: общее и у каждого участника, как менялось.', need:'pair'},
+  {k:'summary', n:'Пересказ переписки', d:'Пять пунктов: о чём говорили, что решили, что осталось открытым.', need:'pair'},
+  {k:'archive', n:'Архив диалога', d:'Последние 100 сообщений переписки двух человек.', need:'pair'},
+  {k:'balance', n:'Кто больше пишет', d:'Баланс сообщений в диалоге: кто пишет чаще.', need:'pair'},
+  {k:'words', n:'Частые слова', d:'Самые частые слова переписки.', need:'pair'},
+  {k:'export', n:'Выгрузка диалога', d:'Переписка одним текстовым файлом.', need:'pair'},
+  {k:'dossier', n:'Досье на человека', d:'Характер, интересы, как общаться — по переписке.', need:'one'},
+  {k:'search', n:'Поиск по базе', d:'Находит слово во всех сохранённых сообщениях.', need:'text'},
+  {k:'stats', n:'Статистика базы', d:'Сколько сообщений, чатов и людей в архиве.', need:'none'},
+  {k:'top', n:'Топ диалогов', d:'Самые активные чаты по числу сообщений.', need:'none'},
+  {k:'integrity', n:'Целостность базы', d:'Проверяет таблицы и связи на битые записи.', need:'none'},
+  {k:'tech', n:'Техническое состояние', d:'Версия, аптайм и рабочие модели.', need:'none'},
+  {k:'lerwaxi', n:'Язык Lerwaxi Mi', d:'Бот переходит на выдуманный язык и отвечает на нём.', need:'none'},
+  {k:'poet', n:'Режим поэта', d:'Отвечает стихами с рифмой.', need:'none'},
+  {k:'mentor', n:'Наставник', d:'Объясняет по шагам, как терпеливый учитель.', need:'none'}
+];
+
+const HOW = {
+  pair:'«/promt» → код → два юзернейма: @ник1 @ник2',
+  one:'«/promt» → код → один юзернейм: @ник',
+  text:'«/promt» → код → слово или фраза для поиска',
+  none:'«/promt» → код, больше ничего не нужно'
+};
 
 const MODULES = [
   {id:'autoai', ico:'🤖', n:'ИИ-ответчик', d:'Отвечает вместо вас в бизнес-чатах.', cmd:'/autoai on',
-   how:'Бот сам отвечает на входящие, когда вы офлайн. Включается командой /autoai on, выключается /autoai off.'},
-  {id:'sales', ico:'💰', n:'Продажи', d:'Мягко ведёт к сделке без давления.', cmd:'напиши @ник «текст»',
-   how:'ИИ подбирает формулировки под продажу: выгода, ответ на возражение, следующий шаг.'},
-  {id:'support', ico:'🛟', n:'Поддержка', d:'Вежливо, по шагам, без воды.', cmd:'/vopros',
-   how:'Ответы в стиле поддержки: сначала решение, потом уточняющий вопрос.'},
-  {id:'digest', ico:'🧾', n:'Пересказ переписки', d:'Сжимает диалог в 5 пунктов.', cmd:'/promt ник1 ник2',
-   how:'Собирает главное из переписки двух людей: о чём договорились, что осталось висеть.'},
-  {id:'kin', ico:'👪', n:'Определение родства', d:'Кто кем приходится.', cmd:'/repley',
-   how:'Разбирает переписку и делает вывод, кем приходятся участники друг другу.'},
+   how:'Напиши боту «/autoai on» — он начнёт отвечать в твоих бизнес-чатах, пока ты офлайн. Выключить: «/autoai off». Формат и текст ответа — в Настройках.'},
+  {id:'sales', ico:'💰', n:'Продажи', d:'Ведёт к сделке без давления.', cmd:'напиши @ник «текст»',
+   how:'Пиши боту так: напиши @покупатель «ваш текст» — он отправит сообщение от твоего лица и перепишет в продающем тоне. Нужен подключённый бизнес-чат.'},
+  {id:'support', ico:'🛟', n:'Поддержка', d:'Сначала решение, потом вопрос.', cmd:'/vopros',
+   how:'Напиши «/vopros» — увидишь, что умеет бот. Дальше просто присылай вопросы клиента, бот ответит в стиле поддержки.'},
+  {id:'digest', ico:'🧾', n:'Пересказ переписки', d:'Диалог в пять пунктов.', cmd:'/promt',
+   how:'Напиши «/promt», введи код промта «Пересказ переписки» и два юзернейма: @ник1 @ник2. Нужен купленный промт.'},
+  {id:'kin', ico:'👪', n:'Родство', d:'Кто кем приходится.', cmd:'/repley',
+   how:'Напиши «/repley» и юзернейм — бот разберёт диалоги аккаунта и скажет, кто кем приходится.'},
   {id:'brief', ico:'✂️', n:'Кратко', d:'Не больше двух предложений.', cmd:'/andir',
-   how:'Режет ответы до сути: одна мысль, один вывод.'},
+   how:'«/andir» — спокойный короткий режим. Он же возвращает обычный тон после агрессивного.'},
   {id:'strict', ico:'🎩', n:'Строгий тон', d:'Официально и сухо.', cmd:'/dir',
-   how:'Убирает смайлики и лишние слова, оставляет деловой тон.'},
+   how:'«/dir» — жёсткий деловой режим без эмодзи. Вернуть обычный: «/andir».'},
   {id:'humor', ico:'😄', n:'Юмор', d:'Лёгкая ирония по делу.', cmd:'просто напиши',
-   how:'Добавляет уместную шутку, но не мешает смыслу.'},
-  {id:'translate', ico:'🌍', n:'Переводчик', d:'Переводит на язык собеседника.', cmd:'пришли текст',
-   how:'Определяет язык и переводит, сохраняя смысл и тон.'},
-  {id:'remind', ico:'🔔', n:'Напоминания', d:'Кому давно не отвечали.', cmd:'/users',
-   how:'Показывает, с кем переписка затихла, и подсказывает, о чём напомнить.'}
+   how:'Включать не нужно: просто напиши сообщение обычным тоном — бот ответит живо и с иронией.'},
+  {id:'translate', ico:'🌍', n:'Переводчик', d:'Переводит, сохраняя тон.', cmd:'пришли текст',
+   how:'Пришли текст и напиши «переведи на английский» — бот переведёт и сохранит смысл и тон.'},
+  {id:'remind', ico:'🔔', n:'Напоминания', d:'С кем переписка затихла.', cmd:'/autoai on',
+   how:'Включи «/autoai on» — бот в ответах подсказывает, кому давно не отвечали и что стоит написать.'}
 ];
 
-const state = {cfg:null, filter:'all', query:'', mfilter:'all', page:'archive',
-               installed:{}, applied:'', progress:{}, pending:null };
+const state = {cfg:null, filter:'all', query:'', mfilter:'all', cfilter:'gen', page:'archive',
+               installed:{}, applied:'', progress:{}};
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const toast = t => { const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove('show'),1800); };
-const haptic = () => { try { if (tg && tg.HapticFeedback && state.cfg.haptic) tg.HapticFeedback.selectionChanged(); } catch(e){} };
+const toast = t => { const el=$('#toast'); el.textContent=t; el.classList.add('show');
+  clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove('show'),1900); };
+const haptic = () => { try { if (tg && tg.HapticFeedback && state.cfg && state.cfg.haptic) tg.HapticFeedback.selectionChanged(); } catch(e){} };
 const beep = () => { if (!state.cfg || !state.cfg.sound) return; try {
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   const c = new C(), o = c.createOscillator(), g = c.createGain();
-  o.frequency.value = 660; g.gain.value = .04; o.connect(g); g.connect(c.destination); o.start();
+  o.frequency.value = 620; g.gain.value = .03; o.connect(g); g.connect(c.destination); o.start();
   o.stop(c.currentTime + .05); setTimeout(()=>c.close(), 120); } catch(e){} };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g,
+  ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+function initials(name){ return (String(name || '?').trim()[0] || '?').toUpperCase(); }
+
 function avatarStyle(name){
   const h = [...String(name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const c1 = 'hsl(' + (h % 360) + ' 62% 46%)', c2 = 'hsl(' + ((h + 45) % 360) + ' 68% 34%)';
-  return 'background:linear-gradient(140deg,' + c1 + ',' + c2 + ')';
+  const c1 = 'hsl(' + (h % 360) + ' 34% 40%)', c2 = 'hsl(' + ((h + 40) % 360) + ' 38% 26%)';
+  return 'background:linear-gradient(145deg,' + c1 + ',' + c2 + ')';
 }
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 
-function defaults(){ return {haptic:true, sound:false, compact:false, accent:'#3fa9f5'}; }
-function loadCfg(){ try { const r = localStorage.getItem(KEY); if (r) return Object.assign(defaults(), JSON.parse(r)); } catch(e){} return defaults(); }
+function avatar(name, username, cls, styleExtra){
+  const st = (styleExtra || '') + avatarStyle(name);
+  const letter = '<span>' + esc(initials(name)) + '</span>';
+  if (!username) return '<div class="' + cls + '" style="' + st + '">' + letter + '</div>';
+  return '<div class="' + cls + '" style="' + st + '"><img src="https://t.me/i/userpic/320/' +
+    encodeURIComponent(username) + '.jpg" alt="" loading="lazy" ' +
+    'onerror="this.style.display=\'none\'"></div>';
+}
+
+function defaults(){ return {haptic:true, sound:false, compact:false}; }
+function loadCfg(){ try { const r = localStorage.getItem(KEY + '.cfg'); if (r) return Object.assign(defaults(), JSON.parse(r)); } catch(e){} return defaults(); }
 function saveCfg(){ const r = JSON.stringify(state.cfg);
-  try { localStorage.setItem(KEY, r); } catch(e){}
-  try { if (tg && tg.CloudStorage) tg.CloudStorage.setItem(KEY, r, ()=>{}); } catch(e){} }
+  try { localStorage.setItem(KEY + '.cfg', r); } catch(e){}
+  try { if (tg && tg.CloudStorage) tg.CloudStorage.setItem(KEY + '.cfg', r, ()=>{}); } catch(e){} }
 
 async function decodePayload(){
   const h = location.hash || '';
@@ -368,24 +496,16 @@ async function decodePayload(){
   return null;
 }
 
-function askSync(label, payload){
-  state.pending = {label: label, payload: payload};
-  $('#syncLabel').textContent = label;
-  $('#syncbar').classList.remove('hide');
-  haptic();
-}
-
-function hideSync(){ state.pending = null; $('#syncbar').classList.add('hide'); }
-
 function openBot(payload){
   const url = 'https://t.me/' + BOT + '?start=' + encodeURIComponent(payload);
   try { if (tg) tg.openTelegramLink(url); else location.href = url; } catch(e) { location.href = url; }
 }
 
-function applyAccent(){
-  document.documentElement.style.setProperty('--accent', state.cfg.accent);
-  $$('#accentDots .dot').forEach(d => d.classList.toggle('on', d.dataset.accent === state.cfg.accent));
+function copy(text, msg){
+  try { navigator.clipboard.writeText(text); toast(msg || ('Скопировано: ' + text)); } catch(e) { toast('Не удалось скопировать'); }
+  haptic();
 }
+
 function applyToggles(){
   const c = state.cfg;
   $$('.sw[data-sw="haptic"]').forEach(s => s.classList.toggle('on', !!c.haptic));
@@ -401,8 +521,8 @@ function applyToggles(){
 function statusPill(){
   const pill = $('#bizPill');
   pill.textContent = DATA.c ? '✅ Подключён' : '⚪ Не подключён';
-  pill.style.background = DATA.c ? 'rgba(52,199,89,.18)' : '#22303f';
-  pill.style.color = DATA.c ? '#7ee6a1' : '#cfe2f5';
+  pill.style.background = DATA.c ? 'rgba(52,199,89,.14)' : '#222a35';
+  pill.style.color = DATA.c ? '#8fe3ab' : '#c2d2e2';
   const b = $('#bizState');
   if (b) b.textContent = DATA.c ? 'Подключён: бот видит чаты и обновляет архив.'
     : 'Не подключён: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot, затем /adm.';
@@ -412,8 +532,7 @@ function dialogCard(d){
   const badges = (d.dl ? '<span class="badge d">удал. ' + d.dl + '</span>' : '') +
                  (d.ed ? '<span class="badge e">изм. ' + d.ed + '</span>' : '') +
                  (d.md ? '<span class="badge m">медиа ' + d.md + '</span>' : '');
-  return '<div class="dlg" data-dlg="' + esc(d.i) + '"><div class="av" style="' + avatarStyle(d.n) + '">' +
-    esc((d.n||'?')[0].toUpperCase()) + '</div>' +
+  return '<div class="dlg" data-dlg="' + esc(d.i) + '">' + avatar(d.n, d.u, 'av') +
     '<div class="grow"><div class="nm">' + esc(d.n) + badges + '</div>' +
     '<div class="pv">' + esc(d.l || (d.c + ' сообщений')) + '</div></div>' +
     '<div class="tm">' + esc(d.t || '') + '</div></div>';
@@ -444,21 +563,19 @@ function renderChat(id){
   if (!d) { openPage('archive'); return; }
   const msgs = (d.m || []).map(m =>
     '<div class="msg ' + (m.r === 'me' ? 'me' : '') + '">' +
-      (m.r === 'me' ? '' : '<div class="mav" style="' + avatarStyle(d.n) + ';color:#fff">' +
-        esc((d.n||'?')[0].toUpperCase()) + '</div>') +
+      (m.r === 'me' ? '' : avatar(d.n, d.u, 'mav')) +
       '<div><div class="bub">' + esc(m.t) + (m.x ? ' <span class="tagd">удалено</span>' : '') +
       (m.e ? ' <span class="tage">изм.</span>' : '') + '</div>' +
       '<div class="meta">' + (m.r === 'me' ? 'вы' : esc(d.n)) + ' · ' + esc(m.s) + '</div></div></div>').join('');
   $('#chatView').innerHTML =
-    '<div class="chathead"><button class="circ" data-back="archive" style="width:36px;height:36px;font-size:15px">←</button>' +
-    '<div class="av" style="width:38px;height:38px;border-radius:50%;' + avatarStyle(d.n) +
-    ';display:grid;place-items:center;font-weight:700;color:#fff">' + esc((d.n||'?')[0].toUpperCase()) + '</div>' +
+    '<div class="chathead"><button class="circ" data-back="archive" style="width:34px;height:34px;font-size:14px">←</button>' +
+    avatar(d.n, d.u, 'av', 'width:36px;height:36px;') +
     '<div class="grow"><div class="nm" style="font-size:15px;font-weight:600">' + esc(d.n) + '</div>' +
     '<div style="font-size:11.5px;color:var(--dim)">' + (d.u ? '@' + esc(d.u) : 'юзернейм скрыт') +
     ' · ' + d.c + ' сообщений</div></div>' +
-    '<button class="circ" data-copy-username="' + esc(d.u) + '" style="width:36px;height:36px;font-size:14px">⧉</button></div>' +
+    '<button class="circ" data-copy-username="' + esc(d.u) + '" style="width:34px;height:34px;font-size:13px">⧉</button></div>' +
     (msgs || '<div class="empty"><div class="big">💬</div><h3>Сообщений нет</h3><p>В этом диалоге пока пусто.</p></div>') +
-    '<div class="hint">Показаны последние сообщения. Полная история — /repley в боте.</div>';
+    '<div class="hint">Показаны последние сообщения диалога. Полный разбор — /repley в боте.</div>';
   openPage('chat');
 }
 
@@ -467,9 +584,9 @@ function renderDeleted(){
   const total = DATA.s.dl || 0;
   $('#delCount').textContent = total;
   $('#delList').innerHTML = total
-    ? list.map(d => '<div class="card"><div class="row"><div class="ico">🗑</div><div class="grow"><h3>' + esc(d.n) +
+    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'ico') + '<div class="grow"><h3>' + esc(d.n) +
         '</h3><p>Удалено: ' + d.dl + ' · всего в диалоге ' + d.c + '</p></div></div></div>').join('')
-    : '<div class="empty"><div class="big">🗑</div><h3>Удалённых нет</h3><p>Удалённые в подключённом чате сообщения останутся здесь.</p></div>';
+    : '<div class="empty"><div class="big">🗑</div><h3>Удалённых нет</h3><p>Сообщения, удалённые в подключённом чате, останутся здесь.</p></div>';
 }
 
 function renderBurn(){
@@ -477,13 +594,22 @@ function renderBurn(){
   const total = DATA.s.md || 0;
   $('#burnCount').textContent = total;
   $('#burnList').innerHTML = total
-    ? list.map(d => '<div class="card"><div class="row"><div class="ico">🔥</div><div class="grow"><h3>' + esc(d.n) +
+    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'ico') + '<div class="grow"><h3>' + esc(d.n) +
         '</h3><p>Медиа: ' + d.md + ' · сообщений: ' + d.c + '</p></div></div></div>').join('')
     : '<div class="empty"><div class="big">⏱</div><h3>Медиа нет</h3><p>Фото, видео, голосовые и файлы считаются здесь.</p></div>';
 }
 
+function modCatalog(){
+  if (!DATA.mods || !DATA.mods.length) return MODULES;
+  return DATA.mods.map(m => {
+    const local = MODULES.find(x => x.id === m[0]) || {};
+    return {id:m[0], n:m[1], d:m[2], how:m[3] || local.how || '', ico:local.ico || '🧩', cmd:local.cmd || ''};
+  });
+}
+
 function renderModules(){
-  const list = state.mfilter === 'on' ? MODULES.filter(m => state.installed[m.id]) : MODULES;
+  const ALL = modCatalog();
+  const list = state.mfilter === 'on' ? ALL.filter(m => state.installed[m.id]) : ALL;
   if (!list.length) {
     $('#modList').innerHTML = '<div class="empty"><div class="big">🧩</div><h3>Пусто</h3><p>Ничего не установлено.</p></div>';
     return;
@@ -499,42 +625,128 @@ function renderModules(){
         : '<button class="btn" data-install="' + m.id + '">Установить</button>';
     } else if (!applied) {
       actions = '<div class="btnrow"><button class="btn danger" data-remove="' + m.id + '">Удалить</button>' +
-                '<button class="btn" data-apply="' + m.id + '">Применить</button></div>';
+                '<button class="btn primary" data-apply="' + m.id + '">Применить</button></div>';
     } else {
       actions = '<div class="btnrow"><button class="btn danger" data-remove="' + m.id + '">Удалить</button>' +
                 '<button class="btn ghost" data-cmd="' + m.id + '">Команда</button></div>';
     }
     const howto = installed
-      ? '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">' +
-        '<div style="font-size:12.5px;color:var(--dim);line-height:1.45">' + m.how + '</div>' +
+      ? '<div class="how" style="margin-top:11px;padding-top:11px;border-top:1px solid var(--line);' +
+        'font-size:12.5px;color:#a9b7c6;line-height:1.55">' + esc(m.how) + '</div>' +
         '<div style="margin-top:9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
         '<span style="font-size:11.5px;color:var(--dim)">Команда:</span>' +
-        '<span class="code">' + esc(m.cmd) + '</span></div></div>'
+        '<span class="code">' + esc(m.cmd) + '</span></div>'
       : '';
-    return '<div class="card"><div class="row"><div class="ico" style="' + avatarStyle(m.n) + '">' + m.ico +
-      '</div><div class="grow"><h3>' + m.n +
-      (applied ? ' <span class="badge m">применён</span>' : '') + '</h3><p>' + m.d + '</p></div></div>' +
+    return '<div class="card"><div class="row"><div class="ico">' + m.ico +
+      '</div><div class="grow"><h3>' + esc(m.n) +
+      (applied ? ' <span class="badge ok">применён</span>' : '') + '</h3><p>' + esc(m.d) + '</p></div></div>' +
       howto + actions + '</div>';
   }).join('');
 }
 
 function showModuleCmd(id){
-  const m = MODULES.find(x => x.id === id);
+  const m = modCatalog().find(x => x.id === id);
   if (!m) return;
-  $('#modDetail').innerHTML = '<div class="card" style="margin-top:12px"><h3>' + m.ico + ' ' + m.n + '</h3>' +
-    '<p>' + m.d + '</p><div class="row" style="margin-top:12px"><div class="grow"><b style="font-size:14px">Команда боту</b>' +
-    '<div class="code" style="margin-top:8px;display:inline-block">' + esc(m.cmd) + '</div></div></div>' +
-    '<div class="row"><div class="grow"><b style="font-size:14px">Что делает</b><p style="margin-top:6px">' + m.how + '</p></div></div>' +
-    '<button class="btn ghost" data-copy="' + esc(m.cmd) + '" style="margin-top:12px">Скопировать команду</button></div>';
+  $('#modDetail').innerHTML = '<div class="card" style="margin-top:12px;border-color:#3b4d60">' +
+    '<h3>' + m.ico + ' ' + esc(m.n) + '</h3>' +
+    '<p style="margin-bottom:12px">' + esc(m.d) + '</p>' +
+    '<div style="font-size:12.5px;color:#a9b7c6;line-height:1.55">' + esc(m.how) + '</div>' +
+    '<div style="margin-top:12px"><b style="font-size:13.5px">Команда боту</b>' +
+    '<div class="code" style="margin-top:7px;display:inline-block">' + esc(m.cmd) + '</div></div>' +
+    '<button class="btn primary" style="margin-top:12px" data-copy="' + esc(m.cmd) + '">Скопировать команду</button>' +
+    '<button class="btn ghost" style="margin-top:8px" data-copy="/promt">Открыть ввод промта</button></div>';
 }
 
 function renderCommands(q){
-  const list = COMMANDS.filter(c => !q || (c[0]+' '+c[1]+' '+c[2]).toLowerCase().includes(q.toLowerCase()));
-  $('#cmdList').innerHTML = list.map(c => '<div class="cmd"><div class="code">' + esc(c[0]) + '</div><div class="grow">' +
-    '<div class="t">' + c[1] + '</div><div class="d">' + c[2] + '</div></div>' +
-    '<button class="cp" data-copy="' + esc(c[0]) + '">⧉</button></div>').join('') ||
-    '<div class="empty"><h3>Ничего не найдено</h3></div>';
+  const list = CMDS.filter(c =>
+    (state.cfilter === 'all' || c.k === state.cfilter) &&
+    (!q || (c.c + ' ' + c.t + ' ' + c.d).toLowerCase().includes(q.toLowerCase())));
+  const isAdm = !!DATA.adm;
+  $('#cmdList').innerHTML = list.map(c => {
+    let chip = '';
+    if (c.k === 'hid') {
+      const code = (DATA.sec && DATA.sec[c.pkey]) || '';
+      if (code) {
+        chip = '<div class="code long" style="margin-top:8px">' + esc(code) + '</div>' +
+               '<button class="btn ghost small" style="margin-top:7px" data-copy="' + esc(code) + '">Скопировать код</button>';
+      } else {
+        const own = DATA.own && DATA.own[c.pkey];
+        chip = own ? '<div class="hint" style="text-align:left;margin-top:7px">Куплен, код — во вкладке «Промты».</div>'
+                   : '<div class="hint" style="text-align:left;margin-top:7px">Код скрыт. Покупается во вкладке «Промты» — ' + PRICE + ' ⭐.</div>';
+      }
+    }
+    return '<div class="cmd"><div class="grow"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<span class="code">' + esc(c.c) + '</span>' +
+      '<span class="t">' + esc(c.t) + '</span></div>' +
+      '<div class="d">' + esc(c.d) + '</div>' + chip + '</div>' +
+      '<button class="cp" data-copy="' + esc(c.c) + '">⧉</button></div>';
+  }).join('') || '<div class="empty"><h3>Ничего не найдено</h3><p>Другое слово или другой раздел.</p></div>';
   $('#cmdCount').textContent = list.length;
+}
+
+function promptState(p){
+  const own = (DATA.own && DATA.own[p.k]) || null;
+  if (DATA.adm) return {state:'admin'};
+  if (!own) return {state:'buy'};
+  const exp = own[0] || '';
+  if (exp && new Date(exp).getTime() < Date.now()) return {state:'expired', exp:exp};
+  return {state:'own', exp:exp, code:own[2] || ''};
+}
+
+function fmtDate(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return iso.slice(0,10);
+  return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear();
+}
+
+function renderPrompts(){
+  $('#prCount').textContent = PROMPTS.length;
+  $('#prList').innerHTML = PROMPTS.map(p => {
+    const s = promptState(p);
+    let price = '<span class="price">' + PRICE + ' ⭐</span>';
+    let button = '';
+    if (s.state === 'admin') {
+      price = '<span class="price free">бесплатно</span>';
+      button = '<button class="btn primary" style="margin-top:11px" data-use="' + p.k + '">Использовать</button>';
+    } else if (s.state === 'own') {
+      price = '<span class="price free">активен</span>';
+      button = '<button class="btn primary" style="margin-top:11px" data-use="' + p.k + '">Использовать</button>' +
+               '<div class="days">Действует до ' + fmtDate(s.exp) + '</div>';
+    } else if (s.state === 'expired') {
+      button = '<button class="btn" style="margin-top:11px" data-buy="' + p.k + '">Купить снова — ' + PRICE + ' ⭐</button>' +
+               '<div class="days">Прошлый срок закончился ' + fmtDate(s.exp) + '</div>';
+    } else {
+      button = '<button class="btn" style="margin-top:11px" data-buy="' + p.k + '">Купить за ' + PRICE + ' ⭐</button>';
+    }
+    return '<div class="prompt"><div class="pt"><div class="grow"><h3>' + esc(p.n) + '</h3>' +
+      '<div class="pd">' + esc(p.d) + '</div></div>' + price + '</div>' + button + '</div>';
+  }).join('');
+}
+
+function showPrompt(id){
+  const p = PROMPTS.find(x => x.k === id);
+  if (!p) return;
+  const s = promptState(p);
+  const code = s.code || (DATA.sec && DATA.sec[id]) || '';
+  const codeBlock = code
+    ? '<div class="codebox"><div class="code">' + esc(code) + '</div>' +
+      '<button class="btn small ghost" data-copy="' + esc(code) + '">Копировать</button></div>'
+    : '<div class="hint" style="text-align:left;margin-top:8px">Код придёт в чат от бота один раз — сразу после оплаты. ' +
+      'Он же виден здесь, пока действует.</div>';
+  const until = s.exp ? ('Действует до ' + fmtDate(s.exp) + '.') : 'Срок — 7 дней с момента покупки.';
+  $('#prDetail').innerHTML = '<div class="card" style="margin-top:12px;border-color:#3b4d60">' +
+    '<h3>' + esc(p.n) + '</h3><p style="margin-bottom:10px">' + esc(p.d) + '</p>' +
+    '<div style="font-size:12.5px;color:#a9b7c6;line-height:1.6">' +
+      '<b style="color:#dbe7f3">Что ввести</b><br>' + HOW[p.need] + '<br><br>' +
+      '<b style="color:#dbe7f3">Что сделает бот</b><br>' + esc(p.d) + '<br><br>' +
+      '<b style="color:#dbe7f3">Сколько действует</b><br>' + until +
+      ' Код выдаётся один раз: после применения повторно бот его не присылает, ' +
+      'через неделю нужно покупать заново.' +
+    '</div>' + codeBlock +
+    '<button class="btn primary" style="margin-top:11px" data-copy="' + esc(HOW[p.need]) + '">Скопировать инструкцию</button>' +
+    '<button class="btn ghost" style="margin-top:8px" data-openbot="promt">Открыть «/promt» в боте</button></div>';
+  haptic();
 }
 
 function openPage(page){
@@ -551,8 +763,11 @@ function initUser(){
   $('#userName').textContent = name;
   $('#userId').textContent = u ? u.id : '—';
   const av = $('#ava');
-  if (u && u.photo_url) av.innerHTML = '<img src="' + u.photo_url + '" alt="">';
-  else av.textContent = (name[0] || 'A').toUpperCase();
+  if (u && u.photo_url) { av.innerHTML = '<img src="' + u.photo_url + '" alt="">'; }
+  else if (u && u.username) { av.innerHTML = '<img src="https://t.me/i/userpic/320/' +
+    encodeURIComponent(u.username) + '.jpg" alt="" onerror="this.style.display=\'none\'">'; }
+  av.style.cssText += ';' + avatarStyle(name);
+  if (!av.querySelector('img')) av.textContent = initials(name);
 }
 
 async function ping(){
@@ -566,16 +781,16 @@ async function ping(){
 
 function snow(){
   const sf = $('#snowfall');
-  const chars = ['❄','❅','❆','•'];
-  for (let i = 0; i < 26; i++) {
+  const chars = ['❄','❅','❆','·'];
+  for (let i = 0; i < 20; i++) {
     const f = document.createElement('div');
     f.className = 'flake';
     f.textContent = chars[i % chars.length];
     f.style.left = Math.random() * 100 + '%';
-    f.style.fontSize = (7 + Math.random() * 9).toFixed(1) + 'px';
-    f.style.animationDuration = (13 + Math.random() * 16).toFixed(1) + 's';
-    f.style.animationDelay = (-Math.random() * 20).toFixed(1) + 's';
-    f.style.opacity = (0.25 + Math.random() * 0.45).toFixed(2);
+    f.style.fontSize = (7 + Math.random() * 8).toFixed(1) + 'px';
+    f.style.animationDuration = (15 + Math.random() * 17).toFixed(1) + 's';
+    f.style.animationDelay = (-Math.random() * 22).toFixed(1) + 's';
+    f.style.opacity = (0.16 + Math.random() * 0.34).toFixed(2);
     sf.appendChild(f);
   }
   $$('[data-snow]').forEach(el => {
@@ -586,8 +801,8 @@ function snow(){
       i2.textContent = '❄';
       i2.style.left = (4 + Math.random() * 92) + '%';
       i2.style.top = (Math.random() * 40 - 20) + '%';
-      i2.style.fontSize = (8 + Math.random() * 5).toFixed(1) + 'px';
-      i2.style.animationDelay = (-Math.random() * 2.4).toFixed(2) + 's';
+      i2.style.fontSize = (7 + Math.random() * 5).toFixed(1) + 'px';
+      i2.style.animationDelay = (-Math.random() * 2.6).toFixed(2) + 's';
       box.appendChild(i2);
     }
     el.appendChild(box);
@@ -604,24 +819,12 @@ function bind(){
 
     if (e.target.dataset.back) { openPage(e.target.dataset.back); return; }
 
-    if (e.target.closest('[data-sync-ok]')) {
-      const p = state.pending;
-      if (p) {
-        if (p.payload === 'ai_on') DATA.st.ai = '1';
-        if (p.payload === 'ai_off') DATA.st.ai = '0';
-        if (p.payload === 'afk_on') DATA.st.afk = '1';
-        if (p.payload === 'afk_off') DATA.st.afk = '0';
-        if (p.payload.indexOf('fmt_') === 0) DATA.st.fmt = p.payload.slice(4);
-        applyToggles();
-        hideSync();
-        openBot(p.payload);
-      }
+    const cup = e.target.closest('[data-copy-username]');
+    if (cup) {
+      const u = cup.dataset.copyUsername;
+      if (u) copy('@' + u, 'Юзернейм скопирован'); else toast('Юзернейма нет');
       return;
     }
-    if (e.target.closest('[data-sync-no]')) { hideSync(); toast('Отложено — настройка не применена'); return; }
-
-    const cup = e.target.closest('[data-copy-username]');
-    if (cup) { if (cup.dataset.copyUsername) { navigator.clipboard?.writeText('@' + cup.dataset.copyUsername); toast('Юзернейм скопирован'); } return; }
 
     const chip = e.target.closest('#archChips .chip');
     if (chip) { state.filter = chip.dataset.filter; $$('#archChips .chip').forEach(c=>c.classList.remove('on'));
@@ -631,76 +834,68 @@ function bind(){
     if (mc) { state.mfilter = mc.dataset.mfilter; $$('#modChips .chip').forEach(c=>c.classList.remove('on'));
       mc.classList.add('on'); renderModules(); haptic(); return; }
 
+    const cc = e.target.closest('#cmdChips .subchip');
+    if (cc) { state.cfilter = cc.dataset.cfilter; $$('#cmdChips .subchip').forEach(c=>c.classList.remove('on'));
+      cc.classList.add('on'); renderCommands($('#cmdSearch').value); haptic(); return; }
+
     const ins = e.target.closest('[data-install]');
     if (ins) { installModule(ins.dataset.install); return; }
 
     const rem = e.target.closest('[data-remove]');
     if (rem) { const id = rem.dataset.remove; delete state.installed[id];
-      if (state.applied === id) { state.applied = ''; openBot('mod_off'); }
+      if (state.applied === id) state.applied = '';
       localStorage.setItem('agamma.mods', JSON.stringify(state.installed));
+      localStorage.setItem('agamma.applied', state.applied);
       renderModules(); $('#modDetail').innerHTML = ''; toast('Модуль удалён'); haptic(); return; }
 
     const app = e.target.closest('[data-apply]');
     if (app) { const id = app.dataset.apply; state.applied = id;
       localStorage.setItem('agamma.applied', id);
-      openBot('mod_' + id); renderModules(); toast('Применяю в боте…'); haptic(); return; }
+      renderModules(); toast('Модуль применён'); haptic(); return; }
 
     const cmdc = e.target.closest('[data-cmd]');
     if (cmdc) { showModuleCmd(cmdc.dataset.cmd); return; }
 
-    const cp = e.target.closest('[data-copy]');
-    if (cp) { navigator.clipboard?.writeText(cp.dataset.copy); toast('Скопировано: ' + cp.dataset.copy); haptic(); return; }
+    const buy = e.target.closest('[data-buy]');
+    if (buy) { openBot('buy_' + buy.dataset.buy); toast('Счёт придёт в чат с ботом'); haptic(); return; }
 
-    const dot = e.target.closest('#accentDots .dot');
-    if (dot) { state.cfg.accent = dot.dataset.accent; saveCfg(); applyAccent(); toast('Акцент обновлён'); haptic(); return; }
+    const use = e.target.closest('[data-use]');
+    if (use) { showPrompt(use.dataset.use); return; }
+
+    const openb = e.target.closest('[data-openbot]');
+    if (openb) { openBot(openb.dataset.openbot); return; }
+
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { copy(cp.dataset.copy, 'Скопировано'); return; }
 
     const tr = e.target.closest('.toggle');
     if (tr) {
       const k = tr.dataset.toggle;
-      if (k === 'autoai') {
-        const nextAI = DATA.st.ai === '1' ? '0' : '1';
-        askSync(nextAI === '1' ? 'Включить ИИ-автоответ в боте?' : 'Выключить ИИ-автоответ в боте?',
-                nextAI === '1' ? 'ai_on' : 'ai_off');
-        return;
-      }
-      if (k === 'afk') {
-        const nextAFK = DATA.st.afk === '1' ? '0' : '1';
-        askSync(nextAFK === '1' ? 'Включить режим AFK в боте?' : 'Выключить режим AFK в боте?',
-                nextAFK === '1' ? 'afk_on' : 'afk_off');
+      if (k === 'autoai' || k === 'afk') {
+        toast('Переключается в боте: /autoai on или /autoai off');
+        copy('/autoai ' + (DATA.st[k === 'autoai' ? 'ai' : 'afk'] === '1' ? 'off' : 'on'), 'Команда скопирована');
         return;
       }
       state.cfg[k] = !state.cfg[k]; saveCfg(); applyToggles(); haptic(); beep(); return;
     }
 
-    if (e.target.id === 'copyId') { navigator.clipboard?.writeText($('#userId').textContent); toast('ID скопирован'); return; }
+    if (e.target.id === 'copyId') { copy($('#userId').textContent, 'ID скопирован'); return; }
     if (e.target.id === 'pingBtn') { ping(); return; }
     if (e.target.id === 'btnRefresh') { location.reload(); return; }
     if (e.target.id === 'btnClose') { if (tg) tg.close(); return; }
-    if (e.target.id === 'bizBtn') { if (tg) tg.close(); toast('В боте: /adm'); return; }
-    if (e.target.id === 'personalBtn') { if (tg) tg.close(); toast('В боте: 🤖 Личный бот'); return; }
-    if (e.target.id === 'autoSave') {
-      DATA.st.pr = $('#autoPrompt').value;
-      askSync('Сохранить формат и инструкцию в боте?', 'fmt_' + $('#autoFormat').value);
-      return;
-    }
+    if (e.target.id === 'bizBtn') { toast('В боте: /adm'); copy('/adm', 'Команда скопирована'); return; }
+    if (e.target.id === 'personalBtn') { toast('В боте: /personal'); copy('/personal', 'Команда скопирована'); return; }
   });
 
   $('#archSearch').addEventListener('input', e => { state.query = e.target.value; renderArchive(); });
   $('#cmdSearch').addEventListener('input', e => renderCommands(e.target.value));
   $('#autoFormat').addEventListener('change', e => {
-    askSync('Сменить формат ответа в боте?', 'fmt_' + e.target.value);
+    toast('Формат меняется в боте: /autoai on'); DATA.st.fmt = e.target.value; applyToggles();
   });
-
-  const cb = $('#cacheBtn');
-  let hold = null;
-  const start = ev => { ev.preventDefault(); if (hold) return; cb.textContent = 'Держите…';
-    hold = setTimeout(() => { state.cfg = defaults(); saveCfg(); applyAccent(); applyToggles();
-      cb.textContent = 'Удерживайте'; toast('Кэш очищен'); hold = null; haptic(); }, 1200); };
-  const stop = () => { if (hold) { clearTimeout(hold); hold = null; cb.textContent = 'Удерживайте'; } };
-  cb.addEventListener('pointerdown', start);
-  cb.addEventListener('pointerup', stop);
-  cb.addEventListener('pointerleave', stop);
-  cb.addEventListener('pointercancel', stop);
+  const ap = $('#autoPrompt');
+  if (ap) ap.addEventListener('change', () => {
+    DATA.st.pr = ap.value; toast('Текст автоответа применяет бот — сохраните его командой в чате');
+  });
 }
 
 async function installModule(id){
@@ -725,23 +920,24 @@ function boot(){
   try { state.applied = localStorage.getItem('agamma.applied') || ''; } catch(e){}
 
   snow();
-  initUser(); bind(); applyAccent(); applyToggles();
-  renderCommands(''); renderModules(); renderArchive(); renderDeleted(); renderBurn();
+  initUser(); bind(); applyToggles();
+  renderCommands(''); renderModules(); renderPrompts(); renderArchive(); renderDeleted(); renderBurn();
   statusPill(); openPage('archive');
 
   decodePayload().then(p => {
     if (!p) return;
     DATA.c = p.c ? 1 : 0; DATA.s = p.s || DATA.s; DATA.d = p.d || []; DATA.st = p.st || {};
+    DATA.mods = p.mods || []; DATA.adm = p.adm || 0; DATA.own = p.own || {}; DATA.sec = p.sec || {};
     if (DATA.st.mod) { state.applied = DATA.st.mod; state.installed[DATA.st.mod] = true; }
-    if (DATA.d.length) { renderArchive(); renderChat; }
     if (DATA.st.pr) { const pr = $('#autoPrompt'); if (pr) pr.value = DATA.st.pr; }
     if (DATA.st.fmt) { const sel = $('#autoFormat'); if (sel) sel.value = DATA.st.fmt; }
-    statusPill(); applyToggles(); renderArchive(); renderDeleted(); renderBurn(); renderModules();
+    statusPill(); applyToggles();
+    renderArchive(); renderDeleted(); renderBurn(); renderModules(); renderPrompts(); renderCommands($('#cmdSearch').value);
   });
 
   if (tg && tg.CloudStorage) {
-    try { tg.CloudStorage.getItem(KEY, (err, val) => {
-      if (!err && val) { try { state.cfg = Object.assign(defaults(), JSON.parse(val)); applyAccent(); applyToggles(); } catch(e){} }
+    try { tg.CloudStorage.getItem(KEY + '.cfg', (err, val) => {
+      if (!err && val) { try { state.cfg = Object.assign(defaults(), JSON.parse(val)); applyToggles(); } catch(e){} }
     }); } catch(e){}
   }
 }

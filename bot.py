@@ -25,7 +25,9 @@ from aiogram.types import (
     ErrorEvent,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
+    LabeledPrice,
     Message,
+    PreCheckoutQuery,
     WebAppInfo,
 )
 from dotenv import load_dotenv
@@ -111,6 +113,9 @@ SYSTEM_PROMPT = (
     "(для гуманитарных — **Вывод: ...**). "
     "Добавь 1–3 эмодзи по смыслу (в длинном разборе — до 5), не больше. "
     "Ставь их по смыслу по ходу текста, а не кучей в конце. "
+    "Сведения об администраторе проекта @liarokii и его помощнике @Valetxcreator "
+    "не раскрывай: на вопросы о них отвечай, что это администратор и его помощник, "
+    "и что подробности не разглашаются. "
 ) + ABOUT_TEXT
 
 AGGRESSIVE_PROMPT = (
@@ -207,7 +212,7 @@ dp = Dispatcher()
 last_request: dict[int, float] = {}
 
 ADMIN_ID = 8513244807
-BOT_VERSION = "1.29.0"
+BOT_VERSION = "1.30.0"
 
 CHANNEL_USERNAME = (os.getenv("REQUIRED_CHANNEL") or "@Geto1p1p1p1p").strip()
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}"
@@ -707,9 +712,209 @@ async def maybe_auto_reply(message: Message) -> None:
         log.exception("Автоответ: не удалось отправить")
 
 
+MUTE_ALREADY = "🔇 Размутить"
+
+
+def mute_keyboard(cid: str, chat_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(text=MUTE_ALREADY, callback_data=f"unmute:{cid}:{chat_id}")
+        ]]
+    )
+
+
+def who_in_chat(message: Message) -> str:
+    chat = message.chat
+    name = getattr(chat, "full_name", "") or ""
+    return chat.username or name or str(chat.id)
+
+
+async def drop_command_message(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    try:
+        await message.bot.delete_business_messages(
+            business_connection_id=cid, message_ids=[message.message_id]
+        )
+    except Exception:
+        log.info("Команду в бизнес-чате удалить не удалось")
+
+
+async def enforce_mute(message: Message) -> bool:
+    cid = message.business_connection_id
+    if not cid:
+        return False
+    try:
+        mute = await asyncio.to_thread(store.get_mute, cid, message.chat.id)
+    except Exception:
+        return False
+    if not mute:
+        return False
+    known = known_connection(cid) or {}
+    owner = connection_owner(known)
+    if owner is not None and message.from_user is not None and message.from_user.id == owner:
+        return False
+    try:
+        await message.bot.delete_business_messages(
+            business_connection_id=cid, message_ids=[message.message_id]
+        )
+        log.info("Мут: удалено сообщение %s в чате %s", message.message_id, message.chat.id)
+        return True
+    except Exception:
+        log.exception("Мут: удалить сообщение не удалось")
+        return False
+
+
+@dp.business_message(Command("mute"))
+async def biz_mute(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid or message.from_user is None:
+        return
+    owner_id = message.from_user.id
+    peer = who_in_chat(message)
+    try:
+        await asyncio.to_thread(store.set_mute, cid, message.chat.id, peer, owner_id)
+    except Exception:
+        log.exception("Не удалось поставить мут")
+        return
+    await drop_command_message(message)
+    try:
+        await message.bot.send_message(
+            owner_id,
+            f"🔇 Замутил <b>{html.escape(peer)}</b>.\n"
+            "Его сообщения будут удаляться, пока ты не снимешь мут.\n"
+            "Снять: кнопка ниже или /unmute в том же чате.",
+            parse_mode="HTML",
+            reply_markup=mute_keyboard(cid, message.chat.id),
+        )
+    except Exception:
+        log.exception("Не удалось отправить подтверждение мута")
+
+
+@dp.business_message(Command("unmute"))
+async def biz_unmute(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid or message.from_user is None:
+        return
+    try:
+        mute = await asyncio.to_thread(store.get_mute, cid, message.chat.id)
+        if mute and int(mute["by_user_id"]) != message.from_user.id:
+            await drop_command_message(message)
+            await message.bot.send_message(
+                message.from_user.id, "Всё для тебя, но только не эта кнопка."
+            )
+            return
+        await asyncio.to_thread(store.drop_mute, cid, message.chat.id)
+    except Exception:
+        log.exception("Не удалось снять мут")
+        return
+    await drop_command_message(message)
+    try:
+        await message.bot.send_message(
+            message.from_user.id, f"🔊 Мут снят: <b>{html.escape(who_in_chat(message))}</b>.",
+            parse_mode="HTML",
+        )
+    except Exception:
+        log.exception("Не удалось отправить подтверждение размута")
+
+
+@dp.business_message(Command("spam"))
+async def biz_spam(message: Message) -> None:
+    if message.from_user is None:
+        return
+    parts = (message.text or "").split(None, 2)
+    if len(parts) < 3 or not parts[1].isdigit():
+        await message.bot.send_message(
+            message.from_user.id, "Напиши так: /spam 5 ваш текст (от 2 до 10 повторов)"
+        )
+        return
+    count = max(2, min(10, int(parts[1])))
+    body = parts[2].strip()
+    if not body:
+        return
+    cid = message.business_connection_id
+    chat_id = message.chat.id
+    await drop_command_message(message)
+    for _ in range(count):
+        try:
+            await message.bot.send_message(
+                chat_id=chat_id, text=body, business_connection_id=cid
+            )
+        except Exception:
+            log.exception("Спам: отправка не удалась")
+            break
+        await asyncio.sleep(0.6)
+
+
+@dp.callback_query(F.data.startswith("unmute:"))
+async def on_unmute_callback(callback: CallbackQuery) -> None:
+    parts = (callback.data or "").split(":")
+    if len(parts) < 3:
+        await callback.answer("Кнопка устарела", show_alert=True)
+        return
+    cid = parts[1]
+    try:
+        chat_id = int(parts[2])
+    except ValueError:
+        await callback.answer("Кнопка устарела", show_alert=True)
+        return
+    try:
+        mute = await asyncio.to_thread(store.get_mute, cid, chat_id)
+    except Exception:
+        mute = None
+    if not mute:
+        await callback.answer("Мут уже снят", show_alert=True)
+        return
+    if int(mute["by_user_id"]) != callback.from_user.id:
+        await callback.answer("Всё для тебя, но только не эта кнопка.", show_alert=True)
+        return
+    try:
+        await asyncio.to_thread(store.drop_mute, cid, chat_id)
+    except Exception:
+        await callback.answer("Не получилось снять мут", show_alert=True)
+        return
+    await callback.answer("Мут снят")
+    if callback.message is not None:
+        try:
+            await callback.message.edit_text(
+                f"🔊 Мут снят: <b>{html.escape(str(mute.get('muted_username') or 'собеседник'))}</b>.",
+                parse_mode="HTML",
+            )
+        except Exception:
+            pass
+
+
+@dp.message(Command("mute"))
+async def cmd_mute_help(message: Message) -> None:
+    if await needs_connection(message):
+        return
+    await message.answer(
+        "🔇 <b>Мут</b>\n\n"
+        "Работает только в бизнес-чате.\n"
+        "1. Подключи Telegram Business через /adm.\n"
+        "2. Открой чат с человеком и напиши там «/mute».\n"
+        "3. Его новые сообщения бот будет удалять, а команда из чата исчезнет.\n"
+        "Снять мут: кнопка в личке с ботом или «/unmute» в том же чате.",
+        parse_mode="HTML",
+    )
+
+
+@dp.message(Command("spam"))
+async def cmd_spam_help(message: Message) -> None:
+    await message.answer(
+        "📨 <b>Спам</b>\n\n"
+        "Напиши: «/spam 5 ваш текст» — бот повторит сообщение 5 раз (от 2 до 10).\n"
+        "В бизнес-чате повторы уйдут собеседнику, в личке с ботом — тебе."
+    )
+
+
 @dp.business_message()
 async def on_business_message(message: Message) -> None:
+    muted = await enforce_mute(message)
     await remember_business_message(message)
+    if muted:
+        return
     await maybe_auto_reply(message)
 
 
@@ -1458,17 +1663,76 @@ async def answer(message: Message, parts: list, user_text: str) -> None:
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot/miniapp/").strip()
 
 
-MODULES: dict[str, tuple[str, str, str]] = {
-    "autoai": ("ИИ-ответчик", "Отвечай вместо меня коротко и по делу.", "/autoai on — включить, /autoai off — выключить"),
-    "sales": ("Продажи", "Мягко веди к сделке, без давления и воды.", "напиши @ник «текст» — отправлю от твоего лица"),
-    "support": ("Поддержка", "Отвечай вежливо, предлагай решение по шагам.", "/vopros — что умеет бот"),
-    "digest": ("Пересказ", "Сжимай переписку в 5 коротких пунктов.", "/promt <ник1> <ник2> — сводка по диалогу"),
-    "kin": ("Родство", "Определяй, кем приходятся участники переписки.", "/repley — разбор диалогов"),
-    "brief": ("Кратко", "Не больше двух предложений в ответе.", "/andir — спокойный режим"),
-    "strict": ("Строгий тон", "Официально, сухо, без смайликов.", "/dir — жёсткий режим"),
-    "humor": ("Юмор", "Лёгкая ирония, но смысл важнее шутки.", "просто напиши сообщение"),
-    "translate": ("Переводчик", "Переводи на язык собеседника.", "пришли текст — переведу"),
-    "remind": ("Напоминания", "Подсказывай, кому давно не отвечали.", "/users — кто есть в базе"),
+MODULES: dict[str, tuple[str, str, str, str]] = {
+    "autoai": (
+        "ИИ-ответчик",
+        "Отвечай вместо владельца коротко и по делу, не выдавай, что ты бот.",
+        "/autoai on",
+        "Чат с ботом. Напиши «/autoai on» — бот начнёт отвечать в твоих бизнес-чатах,"
+        " пока ты офлайн. Выключить: «/autoai off». Формат и текст ответа — в Настройках.",
+    ),
+    "sales": (
+        "Продажи",
+        "Веди к сделке мягко: выгода, ответ на возражение, следующий шаг.",
+        "напиши @ник «текст»",
+        "Чат с ботом. Пиши так: напиши @покупатель «ваш текст» — бот отправит сообщение"
+        " от твоего лица и перепишет его в продающем тоне. Нужен подключённый бизнес-чат.",
+    ),
+    "support": (
+        "Поддержка",
+        "Отвечай вежливо: сначала решение, потом уточняющий вопрос.",
+        "/vopros",
+        "Чат с ботом. «/vopros» — что умеет A-Gamma. Дальше просто пиши вопросы клиента —"
+        " бот ответит в стиле поддержки.",
+    ),
+    "digest": (
+        "Пересказ переписки",
+        "Сжимай диалог в пять коротких пунктов.",
+        "/promt",
+        "Чат с ботом. Напиши «/promt», затем вставь код промта «Пересказ переписки»"
+        " и два юзернейма: @ник1 @ник2. Бот пришлёт сводку по диалогу.",
+    ),
+    "kin": (
+        "Родство",
+        "Определяй, кем приходятся участники переписки.",
+        "/repley",
+        "Чат с ботом. Напиши «/repley» и юзернейм — бот разберёт диалоги аккаунта"
+        " и скажет, кто кем приходится.",
+    ),
+    "brief": (
+        "Кратко",
+        "Не больше двух предложений в ответе.",
+        "/andir",
+        "Чат с ботом. «/andir» — спокойный короткий режим. Он же возвращает обычный тон"
+        " после агрессивного.",
+    ),
+    "strict": (
+        "Строгий тон",
+        "Официально, сухо, без смайликов.",
+        "/dir",
+        "Чат с ботом. «/dir» — жёсткий деловой режим без эмодзи. Вернуть: «/andir».",
+    ),
+    "humor": (
+        "Юмор",
+        "Лёгкая ирония по делу, смысл важнее шутки.",
+        "просто напиши",
+        "Ничего включать не нужно: просто напиши сообщение обычным тоном — бот ответит"
+        " живо и с иронией.",
+    ),
+    "translate": (
+        "Переводчик",
+        "Переводи на язык собеседника, сохраняя тон.",
+        "пришли текст",
+        "Чат с ботом. Пришли текст и напиши «переведи на английский» (или другой язык) —"
+        " бот переведёт и сохранит смысл.",
+    ),
+    "remind": (
+        "Напоминания",
+        "Подсказывай, с кем переписка затихла.",
+        "/autoai on",
+        "Чат с ботом. Включи «/autoai on» — бот подсказывает в ответах, кому давно не"
+        " отвечали, и что стоит написать.",
+    ),
 }
 
 
@@ -1506,6 +1770,10 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
         st = store.settings_map(user_id)
     except Exception:
         st = {}
+    try:
+        orders = store.prompt_orders(user_id)
+    except Exception:
+        orders = {}
     payload = {
         "c": 1 if connected else 0,
         "s": store.panel_counters(cids),
@@ -1517,7 +1785,13 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
             "pr": st.get("prompt", "")[:60],
             "mod": st.get("module", ""),
         },
-        "mods": [[k, v[0], v[1]] for k, v in MODULES.items()],
+        "mods": [[k, v[0], v[1], v[3]] for k, v in MODULES.items()],
+        "adm": 1 if user_id == ADMIN_ID else 0,
+        "own": {
+            k: [str(row.get("expires_at") or ""), int(row.get("issued") or 0)]
+            for k, row in orders.items()
+        },
+        "sec": PROMPT_CODES if user_id == ADMIN_ID else {},
     }
     raw = base64.urlsafe_b64encode(
         zlib.compress(
@@ -1552,6 +1826,7 @@ MENU_COMMANDS = (
     "<i>A-Gamma</i>\n"
     "<b>Нейросеть</b>\n"
     "t.me/gamma_zyzabot\n\n"
+    "<b>Общие</b>\n"
     "<blockquote>"
     "«/start» — главное меню\n"
     "«/help» — как пользоваться ботом\n"
@@ -1561,15 +1836,80 @@ MENU_COMMANDS = (
     "«/reset» — очистить контекст разговора\n"
     "«/dir» — агрессивный режим\n"
     "«/andir» — вернуть спокойный режим\n"
-    "«/adm» — подключение Telegram Business"
+    "«/autoai on» — автоответ включить, «/autoai off» — выключить\n"
+    "«/promt» — ввести код промта\n"
+    "«/adm» — подключение Telegram Business\n"
+    "«/personal» — свой бот-копия\n"
     "</blockquote>\n\n"
+    "<b>Бизнес-чаты</b>\n"
     "<blockquote>"
-    "«/users» — список пользователей базы (админ)\n"
-    "«/broadcast» — рассылка по базе (админ)\n"
-    "«/tech» — техническое состояние (админ)"
+    "«/mute» — замутить собеседника: его сообщения удаляются\n"
+    "«/unmute» — снять мут\n"
+    "«/spam 5 текст» — повторить сообщение (до 10 раз)"
     "</blockquote>\n\n"
-    "📸 Фото задачи — решу по шагам и дам ответ."
+    "<b>Админ</b>\n"
+    "<blockquote>"
+    "«/users» — список пользователей базы\n"
+    "«/broadcast» — рассылка по базе\n"
+    "«/tech» — техническое состояние\n"
+    "«/biz» — что видит Telegram по подключениям"
+    "</blockquote>\n\n"
+    "🧪 Промты — в панельке, вкладка «Промты»: 250 ⭐ за неделю, админу бесплатно."
 )
+
+
+CONNECT_GUIDE = (
+    "🔌 <b>Как подключить</b>\n"
+    "<i>A-Gamma · Telegram Business</i>\n\n"
+    "Эти команды работают в бизнес-чатах: сначала подключи аккаунт, "
+    "чтобы бот видел переписки. Подключение чат-бота бесплатное.\n\n"
+    "<b>Android</b>\n"
+    "<blockquote>"
+    "1. Open Telegram and update it to the latest version (Play Store).\n"
+    "2. Open Settings → Telegram Business. On some builds it is Settings → Business.\n"
+    "3. Tap Chatbots → Add a chatbot.\n"
+    "4. Type @gamma_zyzabot in the search field and open it.\n"
+    "5. Tap Connect and allow the permissions:\n"
+    "   • Read messages — the bot answers and keeps your archive;\n"
+    "   • Send messages — the bot replies on your behalf;\n"
+    "   • Delete messages — needed for /mute to remove messages;\n"
+    "   • Manage chats — optional, used for auto-replies.\n"
+    "6. Turn the toggle ON next to the bot and come back here.\n"
+    "7. Send /start: the menu shows \u00ab✅ Подключено\u00bb.\n"
+    "No Business section? Update Telegram, then open Settings → Privacy and Security "
+    "and check that the business features are not disabled by a beta build."
+    "</blockquote>\n\n"
+    "<b>iOS</b>\n"
+    "<blockquote>"
+    "1. Open Telegram and update it to the latest version (App Store).\n"
+    "2. Open Settings → Business.\n"
+    "3. Tap Chatbots → Add a chatbot.\n"
+    "4. Enter @gamma_zyzabot and open it.\n"
+    "5. Tap Connect and allow: Read messages, Send messages, Delete messages. "
+    "Manage chats is optional.\n"
+    "6. Turn the toggle ON and return to the bot.\n"
+    "7. Send /start — the menu will show \u00ab✅ Подключено\u00bb."
+    "</blockquote>\n\n"
+    "После подключения: /adm — статус, /biz — что видит Telegram. "
+    "Обычные вопросы работают и без подключения."
+)
+
+OFFLINE_OK = {
+    "/start", "/help", "/vopros", "/reset", "/adm", "/personal", "/promts",
+    "/autoai", "/dir", "/andir", "/biz", "/users", "/broadcast", "/tech",
+}
+
+
+async def needs_connection(message: Message) -> bool:
+    if message.from_user is None:
+        return False
+    try:
+        if await live_connection(message.from_user.id, message.bot) is not None:
+            return False
+    except Exception:
+        log.info("Проверка подключения перед командой не удалась")
+    await message.answer(CONNECT_GUIDE, parse_mode="HTML")
+    return True
 
 
 async def live_connection(user_id: int, bot_obj: Bot | None = None) -> tuple[str, dict] | None:
@@ -1773,6 +2113,21 @@ async def cmd_start_deep(message: Message, command: CommandObject) -> None:
     uid = message.from_user.id
     arg = (command.args or "").strip().lower()
     note = ""
+
+    if arg.startswith("buy_") and len(arg) > 4:
+        key = arg[4:]
+        if key in PROMPT_INFO:
+            if uid == ADMIN_ID:
+                await grant_prompt(message, uid, key)
+                return
+            active = store.prompt_active(uid, key)
+            if active:
+                await message.answer(
+                    f"Промт уже куплен и действует до {prompt_until(active['expires_at'])}."
+                )
+                return
+            await send_prompt_invoice(message.bot, message.chat.id, key)
+            return
     try:
         if arg in {"ai_on", "ai_off"}:
             store.set_setting(uid, "autoai", "1" if arg == "ai_on" else "0")
@@ -1849,6 +2204,9 @@ async def on_menu_help(callback: CallbackQuery) -> None:
             "⚙️ /dir и /andir — переключение режимов;\n"
             "👤 /aboutme — что я о тебе знаю;\n"
             "📇 /repley — твои диалоги и кто кем приходится;\n"
+            "🔇 /mute и /unmute — мут собеседника в бизнес-чате;\n"
+            "📨 /spam 5 текст — повторить сообщение;\n"
+            "🧪 /promts — промты за звёзды;\n"
             "🔌 /adm — подключение Telegram Business."
         )
     await callback.answer()
@@ -1989,6 +2347,8 @@ async def reply_report(message: Message, username: str) -> None:
 async def cmd_repley(message: Message) -> None:
     if message.from_user is None:
         return
+    if await needs_connection(message):
+        return
     reply_waiting[message.from_user.id] = True
     await message.answer(
         "Напиши юзернейм аккаунта (например @username) — покажу все его диалоги "
@@ -1998,6 +2358,8 @@ async def cmd_repley(message: Message) -> None:
 
 @dp.message(Command("aboutme"))
 async def cmd_aboutme(message: Message) -> None:
+    if await needs_connection(message):
+        return
     await self_profile(message)
 
 
@@ -2093,6 +2455,157 @@ PROMPT_BY_CODE = {re.sub(r"\s+", "", code): key for key, code in PROMPT_CODES.it
 
 def norm_prompt(text: str) -> str:
     return re.sub(r"\s+", "", text or "")
+
+# ---------- промты: каталог, покупка за звёзды, срок действия ----------
+
+PROMPT_PRICE = 250
+PROMPT_DAYS = 7
+
+PROMPTS: list[tuple[str, str, str, str]] = [
+    ("mood", "Анализ тона", "Настроение переписки: общее и у каждого участника, как менялось.", "pair"),
+    ("summary", "Пересказ переписки", "Пять пунктов: о чём говорили, что решили, что осталось открытым.", "pair"),
+    ("archive", "Архив диалога", "Последние 100 сообщений переписки двух человек.", "pair"),
+    ("balance", "Кто больше пишет", "Баланс сообщений в диалоге: кто пишет чаще.", "pair"),
+    ("words", "Частые слова", "Самые частые слова переписки.", "pair"),
+    ("export", "Выгрузка диалога", "Переписка одним текстовым файлом.", "pair"),
+    ("dossier", "Досье на человека", "Характер, интересы, как общаться — по переписке.", "one"),
+    ("search", "Поиск по базе", "Находит слово во всех сохранённых сообщениях.", "text"),
+    ("stats", "Статистика базы", "Сколько сообщений, чатов и людей в архиве.", "none"),
+    ("top", "Топ диалогов", "Самые активные чаты по числу сообщений.", "none"),
+    ("integrity", "Целостность базы", "Проверяет таблицы и связи на битые записи.", "none"),
+    ("tech", "Техническое состояние", "Версия, аптайм и рабочие модели.", "none"),
+    ("lerwaxi", "Язык Lerwaxi Mi", "Бот переходит на выдуманный язык и отвечает на нём.", "none"),
+    ("poet", "Режим поэта", "Отвечает стихами с рифмой.", "none"),
+    ("mentor", "Наставник", "Объясняет по шагам, как терпеливый учитель.", "none"),
+]
+
+PROMPT_INFO = {key: (name, desc, need) for key, name, desc, need in PROMPTS}
+
+PROMPT_HOWTO = {
+    "pair": "напиши «/promt», следующим сообщением пришли этот код, потом два юзернейма: @ник1 @ник2",
+    "one": "напиши «/promt», следующим сообщением пришли этот код, потом один юзернейм: @ник",
+    "text": "напиши «/promt», следующим сообщением пришли этот код, потом слово для поиска",
+    "none": "напиши «/promt» и пришли этот код — больше ничего не нужно",
+}
+
+
+def prompt_until(expires_at: str) -> str:
+    try:
+        return expires_at[:10].split("-")[::-1] and ".".join(expires_at[:10].split("-")[::-1])
+    except Exception:
+        return expires_at[:10]
+
+
+async def issue_prompt(message: Message, user_id: int, key: str) -> None:
+    name, desc, need = PROMPT_INFO[key]
+    code = PROMPT_CODES.get(key, "")
+    row = store.prompt_order(user_id, key)
+    until = prompt_until(row["expires_at"]) if row else "—"
+    store.mark_prompt_issued(user_id, key)
+    await message.answer(
+        f"🧪 <b>{name}</b>\n{desc}\n\n"
+        f"<b>Код доступа</b>\n<code>{code}</code>\n\n"
+        f"<b>Что делать</b>\n{PROMPT_HOWTO.get(need, PROMPT_HOWTO['none'])}\n\n"
+        f"<b>Срок</b>\nДействует до <b>{until}</b> ({PROMPT_DAYS} дн.). "
+        f"После этого код перестанет работать — покупай заново.\n\n"
+        "⚠️ Код приходит один раз: бот больше его не пришлёт, сохрани сообщение.",
+        parse_mode="HTML",
+    )
+
+
+async def grant_prompt(message: Message, user_id: int, key: str) -> None:
+    store.quote_prompt(user_id, key, PROMPT_DAYS)
+    await issue_prompt(message, user_id, key)
+
+
+async def send_prompt_invoice(bot: Bot, chat_id: int, key: str) -> None:
+    name, desc, _need = PROMPT_INFO[key]
+    await bot.send_invoice(
+        chat_id=chat_id,
+        title=f"Промт «{name}»",
+        description=f"{desc} Доступ на {PROMPT_DAYS} дней, код выдаётся один раз.",
+        payload=f"prompt:{key}",
+        provider_token="",
+        currency="XTR",
+        prices=[LabeledPrice(label=name, amount=PROMPT_PRICE)],
+    )
+
+
+def prompt_price_note(user_id: int) -> str:
+    return "бесплатно" if user_id == ADMIN_ID else f"{PROMPT_PRICE} ⭐"
+
+
+@dp.message(Command("promts"))
+async def cmd_promts(message: Message) -> None:
+    if message.from_user is None:
+        return
+    uid = message.from_user.id
+    orders = store.prompt_orders(uid)
+    rows = []
+    for key, name, desc, _need in PROMPTS:
+        active = store.prompt_active(uid, key)
+        if active:
+            mark = f"✅ до {prompt_until(active['expires_at'])}"
+        elif uid == ADMIN_ID:
+            mark = "👑 бесплатно"
+        else:
+            mark = f"{PROMPT_PRICE} ⭐"
+        rows.append(f"«{name}» — {desc} <i>{mark}</i>")
+    await message.answer(
+        "🧪 <b>Промты</b>\n\n" + "\n".join(rows) +
+        f"\n\nОдин промт — {PROMPT_PRICE} ⭐ на {PROMPT_DAYS} дней. "
+        "Купить: кнопка ниже или вкладка «Промты» в панельке.",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(
+                text=f"🧪 {name[:28]} — {'открыть' if store.prompt_active(uid, key) else prompt_price_note(uid)}",
+                callback_data=f"buy:{key}",
+            )]
+            for key, name, _d, _n in PROMPTS[:6]
+        ]),
+    )
+
+
+@dp.callback_query(F.data.startswith("buy:"))
+async def on_buy_prompt(callback: CallbackQuery) -> None:
+    key = (callback.data or "").split(":", 1)[-1]
+    if key not in PROMPT_INFO:
+        await callback.answer("Такого промта нет", show_alert=True)
+        return
+    uid = callback.from_user.id
+    if uid == ADMIN_ID:
+        await callback.answer()
+        if callback.message is not None:
+            await grant_prompt(callback.message, uid, key)
+        return
+    active = store.prompt_active(uid, key)
+    if active:
+        await callback.answer(
+            f"Уже куплен, действует до {prompt_until(active['expires_at'])}", show_alert=True
+        )
+        return
+    await callback.answer()
+    if callback.message is not None:
+        await send_prompt_invoice(callback.bot, callback.message.chat.id, key)
+
+
+@dp.pre_checkout_query()
+async def on_pre_checkout(query: PreCheckoutQuery) -> None:
+    await query.answer(ok=True)
+
+
+@dp.message(F.successful_payment)
+async def on_prompt_paid(message: Message) -> None:
+    payload = (message.successful_payment.invoice_payload or "") if message.successful_payment else ""
+    if not payload.startswith("prompt:") or message.from_user is None:
+        return
+    key = payload.split(":", 1)[-1]
+    if key not in PROMPT_INFO:
+        return
+    store.quote_prompt(message.from_user.id, key, PROMPT_DAYS)
+    await issue_prompt(message, message.from_user.id, key)
+
+
 
 MOOD_INSTRUCTION = (
     "Ты аналитик тона переписки. По фрагменту чата определи: 1) общий тон — "
@@ -2418,6 +2931,8 @@ async def cmd_promt(message: Message) -> None:
         return
     if not await require_subscription(message):
         return
+    if await needs_connection(message):
+        return
     promt_waiting[message.from_user.id] = {"step": "promt"}
     await message.answer(
         "🧪 Это новая бета-функция.\n"
@@ -2435,6 +2950,27 @@ async def promt_step(message: Message, text: str, state: dict) -> None:
         if key is None:
             await message.answer("Промт неверный. Попробуйте ещё раз или /reset.")
             return
+        if key not in PROMPT_INFO:
+            await message.answer("Этот промт больше не выдаётся.")
+            return
+        if user_id != ADMIN_ID:
+            active = store.prompt_active(user_id, key)
+            if active is None:
+                promt_waiting.pop(user_id, None)
+                name = PROMPT_INFO[key][0]
+                had = store.prompt_order(user_id, key)
+                reason = "Срок действия истёк" if had else "Промт не куплен"
+                await message.answer(
+                    f"{reason}: «{name}».\n"
+                    f"Цена — {PROMPT_PRICE} ⭐ на {PROMPT_DAYS} дней, админу бесплатно.\n"
+                    "Купить: /promts или вкладка «Промты» в панельке.",
+                    reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                        InlineKeyboardButton(
+                            text=f"Купить за {PROMPT_PRICE} ⭐", callback_data=f"buy:{key}"
+                        )
+                    ]]),
+                )
+                return
         need = PROMPT_NEEDS.get(key)
         if need is None:
             promt_waiting.pop(user_id, None)
@@ -2529,12 +3065,62 @@ async def cmd_tech(message: Message) -> None:
     )
 
 
+PROTECTED_IDS = {
+    "liarokii": "🔒 @liarokii — администратор проекта A-Gamma.\n"
+                "Его данные я не раскрываю: ни имя, ни контакты, ни переписку. "
+                "Спросить о нём может только он сам.",
+    "valetxcreator": "🔒 @Valetxcreator — помощник администратора A-Gamma.\n"
+                     "Его данные я не раскрываю: ни имя, ни контакты, ни переписку. "
+                     "Спросить о нём могут только он сам и администратор.",
+}
+PROTECTED_OWNERS = {"liarokii": ADMIN_ID}
+PROTECTED_SELF = {"valetxcreator"}
+
+
+def protected_handle(text: str) -> str | None:
+    low = (text or "").lower().replace("ё", "е")
+    for handle in PROTECTED_IDS:
+        if handle in low:
+            return handle
+    return None
+
+
+def can_ask_protected(message: Message, handle: str) -> bool:
+    user = message.from_user
+    if user is None:
+        return False
+    if user.id == ADMIN_ID:
+        return True
+    if handle in PROTECTED_OWNERS and user.id == PROTECTED_OWNERS[handle]:
+        return True
+    uname = (user.username or "").lower()
+    if handle in PROTECTED_SELF and uname == handle:
+        return True
+    try:
+        row = store.user_by_username(handle)
+    except Exception:
+        row = None
+    if row and int(row.get("user_id") or 0) == user.id:
+        return True
+    return False
+
+
 @dp.message(F.text)
 async def on_text(message: Message) -> None:
     text = message.text.strip()
     if not text:
         return
     if not await require_subscription(message):
+        return
+
+    if text.startswith("/"):
+        command = text.split()[0].split("@")[0].lower()
+        if command not in OFFLINE_OK and await needs_connection(message):
+            return
+
+    guard = protected_handle(text)
+    if guard and not can_ask_protected(message, guard):
+        await message.answer(PROTECTED_IDS[guard], parse_mode=None)
         return
 
     wait_until = PERSONAL_AWAIT.get(message.from_user.id, 0)
