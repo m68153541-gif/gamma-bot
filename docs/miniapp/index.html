@@ -433,7 +433,7 @@ const MODULES = [
 ];
 
 const state = {cfg:null, filter:'all', query:'', mfilter:'all', cfilter:'gen', page:'archive',
-               installed:{}, applied:'', progress:{}};
+               installed:{}, applied:'', progress:{}, noPayload:false};
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -520,7 +520,7 @@ function applyToggles(){
 
 function statusPill(){
   const pill = $('#bizPill');
-  pill.textContent = DATA.c ? '✅ Подключён' : '⚪ Не подключён';
+  pill.textContent = DATA.c ? '✅ Подключён' : (state.noPayload ? '⚪ Нет данных' : '⚪ Не подключён');
   pill.style.background = DATA.c ? 'rgba(52,199,89,.14)' : '#222a35';
   pill.style.color = DATA.c ? '#8fe3ab' : '#c2d2e2';
   const b = $('#bizState');
@@ -544,9 +544,12 @@ function renderArchive(){
     (state.filter === 'media' ? d.md > 0 : state.filter === 'del' ? d.dl > 0 : state.filter === 'edit' ? d.ed > 0 : true) &&
     (!q || (d.n + ' ' + d.u + ' ' + d.l).toLowerCase().includes(q)));
   $('#archCount').textContent = list.length;
-  if (!DATA.c) {
-    $('#archList').innerHTML = '<div class="empty"><div class="big">🔌</div><h3>Бот не подключён</h3>' +
-      '<p>Подключите Telegram Business — архив начнёт наполняться: диалоги, медиа, удалённые и изменённые.</p></div>';
+  if (!DATA.c && !DATA.d.length) {
+    $('#archList').innerHTML = state.noPayload
+      ? '<div class="empty"><div class="big">🔄</div><h3>Данные не пришли</h3>' +
+        '<p>Ссылка на панель устарела или оборвалась. Откройте «🐸 Панелька» в меню бота (/start) заново.</p></div>'
+      : '<div class="empty"><div class="big">🔌</div><h3>Бот не подключён</h3>' +
+        '<p>Подключите Telegram Business — архив начнёт наполняться: диалоги, медиа, удалённые и изменённые.</p></div>';
     return;
   }
   if (!list.length) {
@@ -555,7 +558,12 @@ function renderArchive(){
       (DATA.d.length ? 'Смените фильтр или запрос.' : 'Сообщений ещё не было.') + '</p></div>';
     return;
   }
-  $('#archList').innerHTML = list.map(dialogCard).join('');
+  const note = !DATA.c
+    ? '<div class="card" style="border-color:#4a4030;background:#1d1b16;margin-bottom:10px">' +
+      '<p style="font-size:12.5px;color:#d8c49a">Подключение Telegram не подтверждено, ' +
+      'но архив в базе есть — показываю ' + DATA.d.length + ' диалог(ов).</p></div>'
+    : '';
+  $('#archList').innerHTML = note + list.map(dialogCard).join('');
 }
 
 function renderChat(id){
@@ -925,7 +933,11 @@ function boot(){
   statusPill(); openPage('archive');
 
   decodePayload().then(p => {
-    if (!p) return;
+    if (!p) {
+      state.noPayload = true;
+      statusPill(); renderArchive();
+      return;
+    }
     DATA.c = p.c ? 1 : 0; DATA.s = p.s || DATA.s; DATA.d = p.d || []; DATA.st = p.st || {};
     DATA.mods = p.mods || []; DATA.adm = p.adm || 0; DATA.own = p.own || {}; DATA.sec = p.sec || {};
     if (DATA.st.mod) { state.applied = DATA.st.mod; state.installed[DATA.st.mod] = true; }

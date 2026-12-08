@@ -1765,6 +1765,35 @@ def media_kind(message: Message) -> str:
     return ""
 
 
+def panel_cids(user_id: int) -> list[str]:
+    """Какие подключения показывать в панели.
+
+    Админ видит все, остальные — только свои. Основа — записи в базе,
+    а не живой ответ Telegram: иначе при недоступном API панель пустеет.
+    """
+    try:
+        rows = store.connections()
+    except Exception:
+        log.warning("Панель: подключения недоступны")
+        return []
+    if user_id == ADMIN_ID:
+        return list(rows)
+    return [cid for cid, info in rows.items() if connection_owner(info) == user_id]
+
+
+def panel_connected(cids: list[str]) -> bool:
+    """Статус для панели по сохранённым данным: включено хотя бы одно подключение."""
+    try:
+        rows = store.connections()
+    except Exception:
+        return False
+    for cid in cids:
+        info = rows.get(cid) or {}
+        if info.get("enabled"):
+            return True
+    return False
+
+
 def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
     try:
         st = store.settings_map(user_id)
@@ -1793,12 +1822,22 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
         },
         "sec": PROMPT_CODES if user_id == ADMIN_ID else {},
     }
-    raw = base64.urlsafe_b64encode(
-        zlib.compress(
-            json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(), 9
-        )
-    ).decode().rstrip("=")
-    return f"{MINIAPP_URL}#z={raw}"
+    def build(data: dict) -> str:
+        blob = base64.urlsafe_b64encode(
+            zlib.compress(
+                json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode(), 9
+            )
+        ).decode().rstrip("=")
+        return f"{MINIAPP_URL}#z={blob}"
+
+    link = build(payload)
+    # Telegram обрезает длинные web-app ссылки: если не влезаем — отдаём меньше истории.
+    for dialogs, per_dialog in ((6, 8), (5, 5), (4, 4)):
+        if len(link) <= 3500:
+            break
+        payload["d"] = store.panel_archive(cids, dialogs, per_dialog)
+        link = build(payload)
+    return link
 
 
 def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
@@ -2180,16 +2219,12 @@ async def cmd_start(message: Message) -> None:
         return
     if message.from_user is None:
         return
+    uid = message.from_user.id
+    cids = panel_cids(uid)
     await message.answer(
-        await main_menu_text(message.from_user.id, bot_obj=message.bot),
+        await main_menu_text(uid, bot_obj=message.bot),
         parse_mode="HTML",
-        reply_markup=menu_keyboard(
-            panel_link(
-                await business_menu_state(message.from_user.id, message.bot) == "✅ Подключено",
-                list(owned_connections(message.from_user.id)),
-                message.from_user.id,
-            )
-        ),
+        reply_markup=menu_keyboard(panel_link(panel_connected(cids), cids, uid)),
     )
 
 
