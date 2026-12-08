@@ -56,7 +56,11 @@ jobs:
           need = {"cmd_start", "on_text", "on_photo", "on_document", "cmd_help", "cmd_adm", "cmd_aboutme", "cmd_repley"}
           missing = need - names
           assert not missing, f"нет обработчиков: {sorted(missing)}"
-          assert len(bot.dp.business_message.handlers) == 1, "нет бизнес-обработчика"
+          business = {h.callback.__name__ for h in bot.dp.business_message.handlers}
+          assert "on_business_message" in business, f"нет бизнес-обработчика: {sorted(business)}"
+          assert {"biz_mute", "biz_unmute", "biz_spam"} <= business, f"нет команд мутов: {sorted(business)}"
+          assert len(bot.dp.pre_checkout_query.handlers) >= 1, "нет проверки оплаты"
+          assert bot.PROMPT_PRICE == 250, "цена промта"
           print("smoke ok:", bot.BOT_VERSION, sorted(names))
           PY
 
