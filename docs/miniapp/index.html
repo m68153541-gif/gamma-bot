@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>A-Gamma — панель</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#10161d;
+    --card:#18222d;
+    --card2:#1d2937;
+    --line:rgba(255,255,255,.07);
+    --txt:#e8eef5;
+    --dim:#8ea0b3;
+    --accent:#3fa9f5;
+    --accent2:#5ec2ff;
+    --ok:#34c759;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    overscroll-behavior:none}
+  body{padding-bottom:calc(86px + env(safe-area-inset-bottom));min-height:100vh;
+    background-image:radial-gradient(circle at 20% 0%,rgba(63,169,245,.10),transparent 55%),
+                     radial-gradient(circle at 90% 10%,rgba(94,194,255,.06),transparent 45%);}
+  .wrap{padding:12px 12px 8px;max-width:720px;margin:0 auto}
+
+  .top{display:flex;align-items:center;gap:10px;padding:6px 4px 14px}
+  .top .name{font-size:17px;font-weight:600;letter-spacing:.2px}
+  .top .badge{margin-left:auto;font-size:11px;color:var(--dim);border:1px solid var(--line);
+    border-radius:999px;padding:5px 10px}
+
+  .hero{background:linear-gradient(160deg,#1b2836,#16202b);border:1px solid var(--line);
+    border-radius:22px;padding:16px 16px 14px;margin-bottom:14px}
+  .hero .caps{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim)}
+  .hero h1{margin:4px 0 0;font-size:26px;font-weight:700;letter-spacing:-.4px}
+
+  .user{display:flex;align-items:center;gap:10px;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:16px}
+  .ava{width:38px;height:38px;border-radius:50%;background:#243343;display:grid;place-items:center;
+    font-weight:700;color:var(--accent2);font-size:15px;overflow:hidden;flex:0 0 auto}
+  .ava img{width:100%;height:100%;object-fit:cover}
+  .user .who{font-size:15px;font-weight:600;line-height:1.15}
+  .user .id{font-size:12px;color:var(--dim);margin-top:3px;display:flex;align-items:center;gap:6px}
+  .copy{border:none;background:none;color:var(--accent);font-size:12px;padding:0;cursor:pointer}
+
+  .sec{font-size:12px;letter-spacing:1.1px;text-transform:uppercase;color:var(--dim);
+    margin:16px 4px 8px;display:flex;align-items:center;gap:8px}
+  .cnt{background:#22303f;color:#cfe2f5;border-radius:999px;padding:2px 8px;font-size:11px}
+
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{white-space:nowrap;border:1px solid var(--line);background:#1a2532;color:#cbd9e6;
+    border-radius:999px;padding:9px 15px;font-size:14px;cursor:pointer;transition:.15s}
+  .chip.on{background:#26486a;border-color:#3d6b96;color:#eaf4ff;font-weight:600}
+
+  .search{display:flex;align-items:center;gap:10px;background:#16202b;border:1px solid var(--line);
+    border-radius:14px;padding:12px 14px;margin:2px 0 14px}
+  .search input{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:15px}
+  .search input::placeholder{color:#6d7f91}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+  .card h3{margin:0 0 6px;font-size:16px;font-weight:600}
+  .card p{margin:0;font-size:13.5px;color:var(--dim);line-height:1.45}
+  .card .row{display:flex;align-items:center;gap:10px}
+  .card .row + .row{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+
+  .empty{text-align:center;padding:34px 18px;background:var(--card);border:1px solid var(--line);
+    border-radius:20px;margin-bottom:12px}
+  .empty .ico{width:58px;height:58px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+    background:radial-gradient(circle,rgba(255,186,73,.22),rgba(255,186,73,.05));
+    border:1px solid rgba(255,186,73,.35);font-size:24px}
+  .empty h3{margin:0 0 8px;font-size:17px}
+  .empty p{margin:0;color:var(--dim);font-size:13.5px;line-height:1.5}
+
+  .cmd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:9px;
+    display:flex;gap:11px;align-items:flex-start}
+  .cmd .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#bfe0ff;
+    background:#22303f;border:1px solid var(--line);border-radius:9px;padding:5px 9px;white-space:nowrap;flex:0 0 auto}
+  .cmd .t{font-size:14.5px;font-weight:600;line-height:1.25}
+  .cmd .d{font-size:12.5px;color:var(--dim);margin-top:4px;line-height:1.4}
+  .cmd button{margin-left:auto;background:none;border:none;color:var(--dim);font-size:16px;padding:2px 4px;cursor:pointer}
+
+  .toggle{display:flex;align-items:center;gap:12px;padding:13px 2px}
+  .toggle + .toggle{border-top:1px solid var(--line)}
+  .toggle .ic{width:34px;height:34px;border-radius:10px;background:#22303f;display:grid;place-items:center;font-size:15px}
+  .toggle .tx{flex:1}
+  .toggle .tx b{display:block;font-size:14.5px;font-weight:600}
+  .toggle .tx span{font-size:12px;color:var(--dim)}
+  .sw{width:46px;height:27px;border-radius:999px;background:#2b3a4a;position:relative;transition:.18s;flex:0 0 auto;cursor:pointer}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+    background:#93a7ba;transition:.18s}
+  .sw.on{background:var(--accent)}
+  .sw.on::after{left:22px;background:#fff}
+
+  .btn{border:none;border-radius:12px;padding:12px 16px;font-size:14.5px;font-weight:600;cursor:pointer;
+    background:var(--accent);color:#03121f;width:100%}
+  .btn.ghost{background:#22303f;color:#cfe2f5;border:1px solid var(--line)}
+
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:rgba(16,22,29,.96);backdrop-filter:blur(14px);border-top:1px solid var(--line);
+    display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+  .tab{flex:1;text-align:center;color:#6d7f91;font-size:10.5px;padding:4px 2px;cursor:pointer;border:none;background:none}
+  .tab .g{display:block;font-size:19px;line-height:1.2;margin-bottom:2px;filter:grayscale(.4);opacity:.75}
+  .tab.on{color:var(--accent2)}
+  .tab.on .g{filter:none;opacity:1}
+
+  .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);
+    background:#26486a;color:#eaf4ff;padding:10px 18px;border-radius:12px;font-size:13.5px;opacity:0;
+    transition:.2s;pointer-events:none;z-index:40;border:1px solid #3d6b96}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="name" id="botName">A-Gamma</div>
+    <button class="copy" id="closeBtn" style="margin-left:auto;color:var(--dim);font-size:13px">Закрыть</button>
+    <div class="badge" id="verBadge">v1.26</div>
+  </div>
+
+  <div class="hero">
+    <div class="caps" id="heroCaps">A-Gamma</div>
+    <h1 id="heroTitle">Архив</h1>
+  </div>
+
+  <div class="user">
+    <div class="ava" id="ava">A</div>
+    <div>
+      <div class="who" id="userName">Пользователь</div>
+      <div class="id">ID: <span id="userId">—</span>
+        <button class="copy" id="copyId">Копировать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- АРХИВ -->
+  <section data-page="archive">
+    <div class="sec">Записи архива <span class="cnt" id="archCount">0</span></div>
+    <div class="chips" id="archChips">
+      <button class="chip on" data-filter="all">Все</button>
+      <button class="chip" data-filter="del">Удалённые</button>
+      <button class="chip" data-filter="edit">Изменения</button>
+      <button class="chip" data-filter="media">Медиа</button>
+    </div>
+    <div class="search">🔍 <input id="archSearch" placeholder="Поиск по архиву"></div>
+    <div id="archList"></div>
+  </section>
+
+  <!-- УДАЛЁННЫЕ -->
+  <section data-page="deleted" class="hide">
+    <div class="sec">Удалённые сообщения</div>
+    <div class="empty">
+      <div class="ico">🗑</div>
+      <h3>Удалённых пока нет</h3>
+      <p>Сообщения, удалённые в подключённом бизнес-чате, появятся здесь с текстом, автором и временем.</p>
+    </div>
+  </section>
+
+  <!-- СГОРАЮЩЕЕ -->
+  <section data-page="burn" class="hide">
+    <div class="sec">Сгорающие медиа</div>
+    <div class="empty">
+      <div class="ico">⏱</div>
+      <h3>Нет сгорающих медиа</h3>
+      <p>Самоуничтожающиеся фото и видео сохраняются здесь в высоком разрешении на 10 минут.</p>
+    </div>
+  </section>
+
+  <!-- МОДУЛИ -->
+  <section data-page="modules" class="hide">
+    <div class="sec">Модули</div>
+    <div class="card">
+      <div class="row">
+        <div>
+          <h3>Модули для бизнес-чатов</h3>
+          <p>Подключайте готовые сценарии ответов и автоматизации.</p>
+        </div>
+        <button class="btn" style="width:auto;padding:9px 14px;flex:0 0 auto">+ Создать</button>
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip on">Каталог</button>
+      <button class="chip">Установленные</button>
+      <button class="chip">Мои</button>
+    </div>
+    <div id="modList"></div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section data-page="settings" class="hide">
+    <div class="sec">Бизнес-автоматизация</div>
+    <div class="card">
+      <div class="toggle"><div class="ic">B</div><div class="tx"><b>Жирные сообщения</b><span id="st1">Отключено</span></div><div class="sw" data-sw="1"></div></div>
+      <div class="toggle"><div class="ic">💬</div><div class="tx"><b>Автоответчик</b><span id="st2">Отключён</span></div><div class="sw" data-sw="2"></div></div>
+      <div class="toggle"><div class="ic">🕐</div><div class="tx"><b>Режим AFK</b><span id="st3">Отключён</span></div><div class="sw" data-sw="3"></div></div>
+      <div class="toggle"><div class="ic">🗑</div><div class="tx"><b>Уведомления об удалениях</b><span id="st4">Включены</span></div><div class="sw on" data-sw="4"></div></div>
+    </div>
+
+    <div class="sec">Подключения и интеграции</div>
+    <div class="card">
+      <div class="row">
+        <div><h3>Gemini</h3><p>Модель, на которой работают ответы бота.</p></div>
+        <span style="margin-left:auto;font-size:12px;color:var(--dim)" id="gemState">Ключ задан</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><h3>Личный бот</h3><p id="personalState">Личный бот ещё не подключён.</p></div>
+      </div>
+      <button class="btn" id="personalBtn" style="margin-top:12px">Подключить бота</button>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><h3>Telegram Business</h3><p id="bizState">Статус: не подключён.</p></div>
+      </div>
+      <button class="btn ghost" id="bizBtn" style="margin-top:12px">Проверить подключение</button>
+    </div>
+  </section>
+
+  <!-- КОМАНДЫ -->
+  <section data-page="commands" class="hide">
+    <div class="sec">Команды <span class="cnt" id="cmdCount">0</span></div>
+    <div class="search">🔍 <input id="cmdSearch" placeholder="Поиск по названию или синтаксису"></div>
+    <div id="cmdList"></div>
+  </section>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button class="tab on" data-go="archive"><span class="g">💬</span>Архив</button>
+  <button class="tab" data-go="deleted"><span class="g">🗑</span>Удалённые</button>
+  <button class="tab" data-go="burn"><span class="g">🔥</span>Сгорающее</button>
+  <button class="tab" data-go="modules"><span class="g">🧩</span>Модули</button>
+  <button class="tab" data-go="settings"><span class="g">⚙️</span>Настройки</button>
+  <button class="tab" data-go="commands"><span class="g">⌨️</span>Команды</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#10161d'); tg.setBackgroundColor('#10161d'); } catch(e){} }
+
+const TITLES = {archive:'Архив', deleted:'Удалённые', burn:'Сгорающее', modules:'Модули', settings:'Настройки', commands:'Команды'};
+
+const COMMANDS = [
+  ['/start','Главное меню','Открывает меню с профилем и статусом бизнес-подключения.'],
+  ['/help','Как пользоваться','Короткая инструкция: текст, фото, режимы.'],
+  ['/vopros','О боте','Рассказ о том, что умеет A-Gamma.'],
+  ['/aboutme','Что я о тебе знаю','Сводка по переписке: интересы, привычки, важное.'],
+  ['/repley','Диалоги и родство','Кто с кем общается и кем приходится.'],
+  ['/reset','Очистить контекст','Начать разговор с чистого листа.'],
+  ['/dir','Агрессивный режим','Жёстче и короче в ответах.'],
+  ['/andir','Спокойный режим','Возвращает обычный тон.'],
+  ['/adm','Telegram Business','Подключение бизнес-аккаунта и чатов.'],
+  ['/users','Список пользователей','Только для админа: база пользователей.'],
+  ['/broadcast','Рассылка','Только для админа: сообщение по базе.'],
+  ['/tech','Техническое состояние','Только для админа: версия, аптайм, база.']
+];
+
+const MODULES = [
+  ['🤖','ИИ-ответчик','Отвечает в бизнес-чатах вместо вас, когда вы заняты.','Установить'],
+  ['🧾','Пересказ переписки','Сжимает длинную переписку в короткую сводку по дням.','Установить'],
+  ['👪','Определение родства','Разбирает, кем приходятся участники переписки.','Установить'],
+  ['🔔','Напоминания','Пингует вас, если важный человек не ответил сутки.','Установить']
+];
+
+const $ = s => document.querySelector(s);
+const toast = t => { const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove('show'),1600); };
+
+function initUser(){
+  const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+  const name = u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : 'Гость';
+  $('#userName').textContent = name;
+  $('#userId').textContent = u ? u.id : '—';
+  const av = $('#ava');
+  if (u && u.photo_url) { av.innerHTML = '<img src="'+u.photo_url+'" alt="">'; }
+  else { av.textContent = (name[0]||'A').toUpperCase(); }
+  if (u && u.username) { $('#botName').textContent = 'A-Gamma'; }
+}
+
+function renderCommands(q=''){
+  const list = COMMANDS.filter(c => !q || (c[0]+' '+c[1]+' '+c[2]).toLowerCase().includes(q.toLowerCase()));
+  $('#cmdList').innerHTML = list.map(c =>
+    '<div class="cmd"><div class="code">'+c[0]+'</div><div><div class="t">'+c[1]+'</div><div class="d">'+c[2]+'</div></div>'+
+    '<button data-copy="'+c[0]+'" title="Скопировать">⧉</button></div>').join('') ||
+    '<div class="empty"><h3>Ничего не найдено</h3><p>Попробуйте другой запрос.</p></div>';
+  $('#cmdCount').textContent = list.length;
+}
+
+function renderModules(){
+  $('#modList').innerHTML = MODULES.map(m =>
+    '<div class="card"><div class="row"><div style="font-size:20px">'+m[0]+'</div>'+
+    '<div><h3>'+m[1]+'</h3><p>'+m[2]+'</p></div></div>'+
+    '<button class="btn ghost" style="margin-top:12px">'+m[3]+'</button></div>').join('');
+}
+
+function renderArchive(){
+  $('#archList').innerHTML =
+    '<div class="empty"><div class="ico">🗂</div><h3>Архив пуст</h3>'+
+    '<p>Сообщения появятся здесь, как только вы подключите Telegram Business в меню бота: /adm.</p></div>';
+  $('#archCount').textContent = '0';
+}
+
+function go(page){
+  document.querySelectorAll('section[data-page]').forEach(s => s.classList.toggle('hide', s.dataset.page !== page));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.go === page));
+  $('#heroTitle').textContent = TITLES[page] || page;
+  $('#heroCaps').textContent = 'A-Gamma';
+  if (tg && tg.HapticFeedback) { try { tg.HapticFeedback.selectionChanged(); } catch(e){} }
+}
+
+document.addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (tab) { go(tab.dataset.go); return; }
+
+  const chip = e.target.closest('#archChips .chip');
+  if (chip) { document.querySelectorAll('#archChips .chip').forEach(c=>c.classList.remove('on')); chip.classList.add('on'); return; }
+
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { const t=cp.dataset.copy; navigator.clipboard?.writeText(t); toast('Скопировано: '+t); return; }
+
+  const sw = e.target.closest('.sw');
+  if (sw) {
+    sw.classList.toggle('on');
+    const on = sw.classList.contains('on');
+    const labels = {1:['Отключено','Включено'],2:['Отключён','Включён'],3:['Отключён','Включён'],4:['Отключены','Включены']};
+    const el = $('#st'+sw.dataset.sw);
+    if (el) el.textContent = labels[sw.dataset.sw][on?1:0];
+    return;
+  }
+
+  if (e.target.id === 'copyId') { navigator.clipboard?.writeText($('#userId').textContent); toast('ID скопирован'); return; }
+  if (e.target.id === 'personalBtn') { toast('В боте: 🤖 Личный бот'); if (tg) tg.close(); return; }
+  if (e.target.id === 'bizBtn') { toast('Проверяю в боте — нажмите /start'); return; }
+  if (e.target.id === 'closeBtn') { if (tg) tg.close(); return; }
+});
+
+$('#archSearch').addEventListener('input', () => {});
+$('#cmdSearch').addEventListener('input', e => renderCommands(e.target.value));
+
+initUser();
+renderCommands();
+renderModules();
+renderArchive();
+go('archive');
+</script>
+</body>
+</html>

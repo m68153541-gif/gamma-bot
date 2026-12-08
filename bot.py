@@ -23,6 +23,7 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
+    WebAppInfo,
 )
 from dotenv import load_dotenv
 from google import genai
@@ -205,7 +206,7 @@ dp = Dispatcher()
 last_request: dict[int, float] = {}
 
 ADMIN_ID = 8513244807
-BOT_VERSION = "1.25.0"
+BOT_VERSION = "1.26.0"
 
 CHANNEL_USERNAME = (os.getenv("REQUIRED_CHANNEL") or "@Geto1p1p1p1p").strip()
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}"
@@ -495,6 +496,12 @@ async def on_business_connection(connection: BusinessConnection) -> None:
     }
     store.save_connection(connection.id, info)
     cache_connection(connection.id, info)
+    store.sync_identity(
+        connection.user.id,
+        connection.user.username or "",
+        connection.user.first_name or "",
+        connection.user.last_name or "",
+    )
     log.info(
         "Business-подключение %s: %s (@%s), активно=%s, чтение=%s, ответ=%s",
         connection.id,
@@ -508,7 +515,7 @@ async def on_business_connection(connection: BusinessConnection) -> None:
     try:
         await connection.bot.send_message(
             chat_id=connection.user.id,
-            text=main_menu_text(connection.user.id, connected=connection.is_enabled),
+            text=await main_menu_text(connection.user.id, connected=connection.is_enabled),
             parse_mode="HTML",
             reply_markup=MENU_KB,
         )
@@ -516,35 +523,30 @@ async def on_business_connection(connection: BusinessConnection) -> None:
         log.warning("Не удалось отправить меню после подключения: %s", type(exc).__name__)
 
 
-async def refresh_connection(bot: Bot, cid: str) -> None:
+async def refresh_connection(bot: Bot, cid: str) -> dict | None:
     try:
         connection = await bot.get_business_connection(business_connection_id=cid)
     except Exception as exc:
         log.warning("Не удалось обновить подключение %s: %s", cid, type(exc).__name__)
-        return
+        return None
     rights = connection.rights.model_dump() if connection.rights else {}
-    store.save_connection(
-        cid,
-        {
-            "user_id": connection.user.id,
-            "username": connection.user.username or "",
-            "name": connection.user.full_name,
-            "enabled": connection.is_enabled,
-            "can_reply": connection.can_reply,
-            "rights": rights,
-        },
+    info = {
+        "user_id": connection.user.id,
+        "username": connection.user.username or "",
+        "name": connection.user.full_name,
+        "enabled": connection.is_enabled,
+        "can_reply": connection.can_reply,
+        "rights": rights,
+    }
+    store.save_connection(cid, info)
+    cache_connection(cid, info)
+    store.sync_identity(
+        connection.user.id,
+        connection.user.username or "",
+        connection.user.first_name or "",
+        connection.user.last_name or "",
     )
-    cache_connection(
-        cid,
-        {
-            "user_id": connection.user.id,
-            "username": connection.user.username or "",
-            "name": connection.user.full_name,
-            "enabled": connection.is_enabled,
-            "can_reply": connection.can_reply,
-            "rights": rights,
-        },
-    )
+    return info
 
 
 async def remember_business_message(message: Message) -> None:
@@ -574,17 +576,19 @@ async def remember_business_message(message: Message) -> None:
 
     known = known_connection(cid)
     if known is None:
+        known = await refresh_connection(bot, cid)
+    if known is None:
         info = {
             "user_id": None,
             "username": "",
             "name": "подключённый аккаунт",
-            "enabled": True,
-            "can_reply": True,
+            "enabled": False,
+            "can_reply": False,
             "rights": {},
         }
         store.save_connection(cid, info)
         cache_connection(cid, info)
-        log.info("Подхватил подключение %s из входящего сообщения", cid)
+        log.info("Подхватил подключение %s из входящего сообщения (статус не подтверждён)", cid)
         known = info
 
     owner_id = known.get("user_id")
@@ -1302,45 +1306,80 @@ async def answer(message: Message, parts: list, user_text: str) -> None:
         await message.reply(to_html(chunk), parse_mode="HTML")
 
 
-MENU_KB = InlineKeyboardMarkup(
-    inline_keyboard=[
-        [
-            InlineKeyboardButton(text="🐸 Панелька", callback_data="menu_help"),
-            InlineKeyboardButton(text="🐸 Команды", callback_data="menu_cmds"),
-        ],
-        [
-            InlineKeyboardButton(text="🤖 Личный бот", url="https://t.me/gamma_zyzabot"),
-            InlineKeyboardButton(text="🆘 Нужна помощь", callback_data="menu_support"),
-        ],
-    ]
-)
+MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot/miniapp/").strip()
+
+
+def menu_keyboard() -> InlineKeyboardMarkup:
+    panel = (
+        InlineKeyboardButton(text="🐸 Панелька", web_app=WebAppInfo(url=MINIAPP_URL))
+        if MINIAPP_URL.startswith("https://")
+        else InlineKeyboardButton(text="🐸 Панелька", callback_data="menu_help")
+    )
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [panel, InlineKeyboardButton(text="🐸 Команды", callback_data="menu_cmds")],
+            [
+                InlineKeyboardButton(text="🤖 Личный бот", callback_data="menu_personal"),
+                InlineKeyboardButton(text="🆘 Нужна помощь", callback_data="menu_support"),
+            ],
+        ]
+    )
+
+
+MENU_KB = menu_keyboard()
 
 MENU_COMMANDS = (
-    "📋 <b>Команды A-Gamma</b>\n\n"
-    "/start — главное меню\n"
-    "/help — как пользоваться\n"
-    "/vopros — рассказ о боте\n"
-    "/aboutme — что я о тебе знаю по переписке\n"
-    "/repley — диалоги аккаунта и кто кем приходится\n"
-    "/reset — очистить контекст разговора\n"
-    "/dir — агрессивный режим\n"
-    "/andir — вернуть спокойный режим\n"
-    "/adm — подключение Telegram Business\n\n"
+    "📋 <b>Команды</b>\n\n"
+    "<i>A-Gamma</i>\n"
+    "<b>Нейросеть</b>\n"
+    "t.me/gamma_zyzabot\n\n"
+    "<blockquote>"
+    "«/start» — главное меню\n"
+    "«/help» — как пользоваться ботом\n"
+    "«/vopros» — рассказ о боте\n"
+    "«/aboutme» — что я о тебе знаю по переписке\n"
+    "«/repley» — диалоги аккаунта и кто кем приходится\n"
+    "«/reset» — очистить контекст разговора\n"
+    "«/dir» — агрессивный режим\n"
+    "«/andir» — вернуть спокойный режим\n"
+    "«/adm» — подключение Telegram Business"
+    "</blockquote>\n\n"
+    "<blockquote>"
+    "«/users» — список пользователей базы (админ)\n"
+    "«/broadcast» — рассылка по базе (админ)\n"
+    "«/tech» — техническое состояние (админ)"
+    "</blockquote>\n\n"
     "📸 Фото задачи — решу по шагам и дам ответ."
 )
 
 
-def business_menu_state(user_id: int) -> str:
+async def live_connection(user_id: int) -> tuple[str, dict] | None:
     try:
-        connections = connections_for(user_id)
-    except Exception:
+        candidates = list(connections_for(user_id).items())
+    except Exception as exc:
+        log.warning("Не удалось прочитать подключения: %s", type(exc).__name__)
+        return None
+    for cid, info in candidates:
+        fresh = await refresh_connection(bot, cid)
+        actual = fresh if fresh is not None else info
+        if not actual.get("enabled"):
+            continue
+        owner = connection_owner(actual)
+        if user_id != ADMIN_ID and owner != user_id:
+            continue
+        return cid, actual
+    return None
+
+
+async def business_menu_state(user_id: int) -> str:
+    if await live_connection(user_id) is None:
         return "⚪ Не подключён"
-    return "✅ Подключено" if any(info.get("enabled") for info in connections.values()) else "⚪ Не подключён"
+    return "✅ Подключено"
 
 
-def main_menu_text(user_id: int, connected: bool | None = None) -> str:
+async def main_menu_text(user_id: int, connected: bool | None = None) -> str:
     if connected is None:
-        status = business_menu_state(user_id)
+        status = await business_menu_state(user_id)
     else:
         status = "✅ Подключено" if connected else "⚪ Не подключён"
     return (
@@ -1355,6 +1394,150 @@ def main_menu_text(user_id: int, connected: bool | None = None) -> str:
     )
 
 
+PERSONAL_AWAIT: dict[int, float] = {}
+PERSONAL_TASKS: dict[int, asyncio.Task] = {}
+TOKEN_RE = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,60}$")
+PERSONAL_WAIT_SECONDS = 900
+
+
+def personal_intro_text() -> str:
+    return (
+        "🤖 <b>Личный бот</b>\n\n"
+        "Telegram не позволяет программе завести нового бота — это делает только @BotFather. "
+        "Схема простая: вы создаёте бота у BotFather, я подключаю его к вашему аккаунту, "
+        "и он работает как копия A-Gamma — то же меню, та же модель, но бот ваш.\n\n"
+        "<blockquote>«/newbot» — в @BotFather\n"
+        "имя — любое, например «Мой A-Gamma»\n"
+        "юзернейм — обязательно оканчивается на «bot»</blockquote>\n\n"
+        "Пришлите сюда токен из BotFather — проверю и запущу."
+    )
+
+
+def personal_status_text(user_id: int) -> str:
+    try:
+        row = store.personal_bot(user_id)
+    except Exception:
+        row = None
+    if not row:
+        return "Личный бот ещё не подключён."
+    handle = row.get("username") or ""
+    alive = user_id in PERSONAL_TASKS and not PERSONAL_TASKS[user_id].done()
+    state = "работает" if alive else "ждёт перезапуска"
+    return f"Личный бот: @{handle} — {state}."
+
+
+async def accept_personal_token(message: Message, token: str) -> None:
+    if message.from_user is None:
+        return
+    user_id = message.from_user.id
+    probe = Bot(token=token)
+    try:
+        me = await probe.get_me()
+    except Exception as exc:
+        log.warning("Токен личного бота отклонён: %s", type(exc).__name__)
+        await message.answer(
+            "Токен не подошёл — Telegram его не принял.\n"
+            "Откройте @BotFather → /mybots → ваш бот → API Token и скопируйте целиком."
+        )
+        return
+    finally:
+        await probe.session.close()
+
+    store.save_personal_bot(user_id, token, me.username or "", me.full_name)
+    started = await start_personal_clone(user_id, token)
+    if started:
+        await message.answer(
+            f"✅ Готово. Ваш личный бот <b>@{me.username}</b> запущен — "
+            f"это копия A-Gamma под вашим именем.\n\n"
+            f"Открыть: t.me/{me.username}",
+            parse_mode="HTML",
+        )
+    else:
+        await message.answer(
+            f"Токен сохранён (@{me.username}), но копию не удалось запустить прямо сейчас — "
+            "подниму её при следующем старте бота."
+        )
+
+
+async def start_personal_clone(owner_id: int, token: str) -> bool:
+    running = PERSONAL_TASKS.get(owner_id)
+    if running is not None and not running.done():
+        return True
+    clone_bot = Bot(token=token, default=DefaultBotProperties(parse_mode=None))
+    try:
+        me = await clone_bot.get_me()
+    except Exception as exc:
+        await clone_bot.session.close()
+        log.warning("Личный бот %s не прошёл проверку: %s", owner_id, type(exc).__name__)
+        return False
+
+    clone_dp = Dispatcher()
+
+    @clone_dp.message(CommandStart())
+    async def clone_start(message: Message) -> None:
+        await message.answer(
+            f"👑 <b>{html.escape(me.full_name)}</b>\n\n"
+            "Личная копия A-Gamma. Напишите сообщение — отвечу.\n"
+            "Создатель: личный бот работает под вашим аккаунтом.",
+            parse_mode="HTML",
+        )
+
+    @clone_dp.message(F.text)
+    async def clone_text(message: Message) -> None:
+        text = (message.text or "").strip()
+        if not text:
+            return
+        if re.match(r"^/[a-z]+$", text.lower()):
+            await message.answer(
+                "В личной копии доступны /start и обычные сообщения. "
+                "Команды бизнес-режима — в основном боте."
+            )
+            return
+        parts = [types.Part.from_text(text=text)]
+        try:
+            reply = await asyncio.to_thread(ask_model, parts, [], SYSTEM_PROMPT)
+        except Exception as exc:
+            log.exception("Личный бот %s: ошибка модели", owner_id)
+            await message.answer("Не получилось ответить, попробуйте ещё раз чуть позже.")
+            return
+        for chunk in split_text(reply):
+            await message.reply(to_html(chunk), parse_mode="HTML")
+
+    async def runner() -> None:
+        try:
+            log.info("Личный бот @%s запущен", me.username)
+            await clone_dp.start_polling(clone_bot)
+        except Exception:
+            log.exception("Личный бот %s остановился", owner_id)
+        finally:
+            await clone_bot.session.close()
+
+    PERSONAL_TASKS[owner_id] = asyncio.create_task(runner())
+    return True
+
+
+@dp.callback_query(F.data == "menu_personal")
+async def on_menu_personal(callback: CallbackQuery) -> None:
+    if callback.message is not None and callback.from_user is not None:
+        PERSONAL_AWAIT[callback.from_user.id] = time.monotonic() + PERSONAL_WAIT_SECONDS
+        await callback.message.answer(
+            personal_intro_text() + "\n\n" + personal_status_text(callback.from_user.id),
+            parse_mode="HTML",
+        )
+    await callback.answer()
+
+
+@dp.message(Command("personal"))
+async def cmd_personal(message: Message) -> None:
+    if message.from_user is None:
+        return
+    PERSONAL_AWAIT[message.from_user.id] = time.monotonic() + PERSONAL_WAIT_SECONDS
+    await message.answer(
+        personal_intro_text() + "\n\n" + personal_status_text(message.from_user.id),
+        parse_mode="HTML",
+    )
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
     if not await require_subscription(message):
@@ -1362,7 +1545,7 @@ async def cmd_start(message: Message) -> None:
     if message.from_user is None:
         return
     await message.answer(
-        main_menu_text(message.from_user.id),
+        await main_menu_text(message.from_user.id),
         parse_mode="HTML",
         reply_markup=MENU_KB,
     )
@@ -2067,6 +2250,19 @@ async def on_text(message: Message) -> None:
     if not await require_subscription(message):
         return
 
+    wait_until = PERSONAL_AWAIT.get(message.from_user.id, 0)
+    if wait_until and time.monotonic() < wait_until:
+        if TOKEN_RE.match(text):
+            PERSONAL_AWAIT.pop(message.from_user.id, None)
+            await accept_personal_token(message, text)
+            return
+        PERSONAL_AWAIT.pop(message.from_user.id, None)
+        await message.answer(
+            "Не похоже на токен. Он выглядит так: <code>1234567890:AA...</code>\n"
+            "Откройте @BotFather → /mybots → ваш бот → API Token.", parse_mode="HTML",
+        )
+        return
+
     promt_state = promt_waiting.get(message.from_user.id)
     if promt_state:
         await promt_step(message, text, promt_state)
@@ -2161,6 +2357,14 @@ async def main() -> None:
     except Exception:
         log.exception("Не удалось дозаполнить авторов")
     asyncio.create_task(sync_loop())
+    try:
+        for row in store.personal_bots():
+            try:
+                await start_personal_clone(int(row["user_id"]), row["token"])
+            except Exception:
+                log.exception("Не удалось поднять личного бота %s", row.get("user_id"))
+    except Exception:
+        log.exception("Список личных ботов недоступен")
     log.info("Бот запущен, модели: %s", ", ".join(MODELS))
     try:
         await start_health_server()

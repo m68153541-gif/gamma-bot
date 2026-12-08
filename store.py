@@ -21,6 +21,13 @@ _lock = threading.Lock()
 _sqlite: sqlite3.Connection | None = None
 
 SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS personal_bots (
+    user_id INTEGER PRIMARY KEY,
+    token TEXT NOT NULL,
+    username TEXT,
+    name TEXT,
+    created_at TEXT NOT NULL
+)""",
     """CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY,
     chat_id INTEGER,
@@ -212,8 +219,43 @@ def _rows(sql: str, params: tuple = ()) -> list[dict]:
         return [dict(row) for row in connect().execute(sql, params).fetchall()]
 
 
+def _clean_handle(username: str) -> str:
+    return (username or "").strip().lstrip("@").strip()
+
+
+def _reassign_username(user_id: int, handle: str) -> None:
+    if not handle:
+        return
+    _write(
+        "UPDATE users SET username = '' WHERE user_id <> ? AND lower(username) = lower(?)",
+        (user_id, handle),
+    )
+    _write(
+        "UPDATE chats SET owner_username = ? WHERE owner_username IS NOT NULL"
+        " AND owner_username <> '' AND lower(owner_username) = lower(?)",
+        (handle, handle),
+    )
+
+
+def sync_identity(user_id: int, username: str, first_name: str = "", last_name: str = "") -> None:
+    handle = _clean_handle(username)
+    stamp = now_iso()
+    _write(
+        "INSERT INTO users (user_id, chat_id, username, first_name, last_name, first_seen, last_seen, messages)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, 0)"
+        " ON CONFLICT(user_id) DO UPDATE SET"
+        " username = CASE WHEN excluded.username <> '' THEN excluded.username ELSE users.username END,"
+        " first_name = CASE WHEN excluded.first_name <> '' THEN excluded.first_name ELSE users.first_name END,"
+        " last_name = CASE WHEN excluded.last_name <> '' THEN excluded.last_name ELSE users.last_name END,"
+        " last_seen = excluded.last_seen",
+        (user_id, user_id, handle, first_name, last_name, stamp, stamp),
+    )
+    _reassign_username(user_id, handle)
+
+
 def touch_user(user_id: int, chat_id: int | None, username: str = "", first_name: str = "", last_name: str = "") -> None:
     stamp = now_iso()
+    handle = _clean_handle(username)
     _write(
         "INSERT INTO users (user_id, chat_id, username, first_name, last_name, first_seen, last_seen, messages)"
         " VALUES (?, ?, ?, ?, ?, ?, ?, 1)"
@@ -224,8 +266,9 @@ def touch_user(user_id: int, chat_id: int | None, username: str = "", first_name
         " last_name = CASE WHEN excluded.last_name <> '' THEN excluded.last_name ELSE users.last_name END,"
         " last_seen = excluded.last_seen,"
         " messages = users.messages + 1",
-        (user_id, chat_id, username, first_name, last_name, stamp, stamp),
+        (user_id, chat_id, handle, first_name, last_name, stamp, stamp),
     )
+    _reassign_username(user_id, handle)
 
 
 def get_mode(user_id: int) -> str:
@@ -297,6 +340,44 @@ def forget_user(user_id: int) -> None:
         conn.execute("DELETE FROM messages WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
         conn.commit()
+
+
+def save_personal_bot(user_id: int, token: str, username: str = "", name: str = "") -> None:
+    _write(
+        "INSERT INTO personal_bots (user_id, token, username, name, created_at) VALUES (?, ?, ?, ?, ?)"
+        " ON CONFLICT(user_id) DO UPDATE SET token = excluded.token,"
+        " username = excluded.username, name = excluded.name, created_at = excluded.created_at",
+        (user_id, token, username, name, now_iso()),
+    )
+
+
+def personal_bot(user_id: int) -> dict | None:
+    rows = _rows("SELECT * FROM personal_bots WHERE user_id = ?", (user_id,))
+    return rows[0] if rows else None
+
+
+def personal_bots() -> list[dict]:
+    return _rows("SELECT * FROM personal_bots")
+
+
+def drop_personal_bot(user_id: int) -> None:
+    _write("DELETE FROM personal_bots WHERE user_id = ?", (user_id,))
+
+
+def username_of(user_id: int) -> str:
+    rows = _rows("SELECT username FROM users WHERE user_id = ?", (user_id,))
+    return (rows[0]["username"] or "") if rows else ""
+
+
+def user_by_username(username: str) -> dict | None:
+    handle = _clean_handle(username)
+    if not handle:
+        return None
+    rows = _rows(
+        "SELECT * FROM users WHERE lower(username) = lower(?) ORDER BY last_seen DESC LIMIT 1",
+        (handle,),
+    )
+    return rows[0] if rows else None
 
 
 def users(limit: int = 200) -> list[dict]:
