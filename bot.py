@@ -542,7 +542,7 @@ async def on_business_connection(connection: BusinessConnection) -> None:
             reply_markup=menu_keyboard(
                 panel_link(
                     connection.is_enabled,
-                    store.panel_stats(list(owned_connections(connection.user.id))),
+                    list(owned_connections(connection.user.id)),
                 )
             ),
         )
@@ -646,6 +646,8 @@ async def remember_business_message(message: Message) -> None:
         text,
         author_id=sender.id if sender is not None else None,
         author_username=author_username,
+        message_id=message.message_id,
+        media=media_kind(message),
     )
 
 
@@ -656,7 +658,34 @@ async def on_business_message(message: Message) -> None:
 
 @dp.edited_business_message()
 async def on_edited_business_message(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid:
+        return
+    text = (message.text or message.caption or "").strip()
+    if text:
+        try:
+            await asyncio.to_thread(
+                store.mark_edited, cid, message.chat.id, message.message_id, text
+            )
+        except Exception:
+            log.exception("Не удалось отметить изменение сообщения")
     await remember_business_message(message)
+
+
+@dp.deleted_business_messages()
+async def on_deleted_business_messages(event) -> None:
+    cid = getattr(event, "business_connection_id", None)
+    if not cid:
+        return
+    chat = getattr(event, "chat", None)
+    ids = list(getattr(event, "message_ids", []) or [])
+    if chat is None or not ids:
+        return
+    try:
+        await asyncio.to_thread(store.mark_deleted, cid, chat.id, ids)
+        log.info("Удалено сообщений: %s (чат %s)", len(ids), chat.id)
+    except Exception:
+        log.exception("Не удалось отметить удаление сообщений")
 
 
 def connection_owner(info: dict) -> int | None:
@@ -1372,14 +1401,36 @@ async def answer(message: Message, parts: list, user_text: str) -> None:
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot/miniapp/").strip()
 
 
-def panel_link(connected: bool, stats: dict) -> str:
+def media_kind(message: Message) -> str:
+    if message.photo:
+        return "photo"
+    if message.video:
+        return "video"
+    if message.voice:
+        return "voice"
+    if message.video_note:
+        return "round"
+    if message.audio:
+        return "audio"
+    if message.document:
+        return "file"
+    if message.sticker:
+        return "sticker"
+    if message.location:
+        return "geo"
+    return ""
+
+
+def panel_link(connected: bool, cids: list[str]) -> str:
     payload = {
         "c": 1 if connected else 0,
-        "d": int(stats.get("chats", 0)),
-        "m": int(stats.get("messages", 0)),
+        "s": store.panel_counters(cids),
+        "d": store.panel_dialogs(cids, 8),
     }
-    raw = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
-    return f"{MINIAPP_URL}#d={raw}"
+    raw = base64.urlsafe_b64encode(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    ).decode().rstrip("=")
+    return f"{MINIAPP_URL}#p={raw}"
 
 
 def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
@@ -1633,7 +1684,7 @@ async def cmd_start(message: Message) -> None:
         reply_markup=menu_keyboard(
             panel_link(
                 await business_menu_state(message.from_user.id, message.bot) == "✅ Подключено",
-                store.panel_stats(list(owned_connections(message.from_user.id))),
+                list(owned_connections(message.from_user.id)),
             )
         ),
     )

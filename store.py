@@ -195,6 +195,10 @@ def init() -> None:
     for statement in (
         "ALTER TABLE messages ADD COLUMN author_id INTEGER",
         "ALTER TABLE messages ADD COLUMN author_username TEXT",
+        "ALTER TABLE messages ADD COLUMN message_id INTEGER",
+        "ALTER TABLE messages ADD COLUMN edited INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE messages ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE messages ADD COLUMN media TEXT",
     ):
         try:
             _write(statement)
@@ -364,6 +368,87 @@ def drop_personal_bot(user_id: int) -> None:
     _write("DELETE FROM personal_bots WHERE user_id = ?", (user_id,))
 
 
+def mark_edited(connection_id: str, chat_id: int, message_id: int | None, text: str) -> None:
+    if message_id is None:
+        return
+    _write(
+        "UPDATE messages SET edited = 1, text = ? WHERE connection_id = ? AND chat_id = ? AND message_id = ?",
+        (text[:4000], connection_id, chat_id, message_id),
+    )
+
+
+def mark_deleted(connection_id: str, chat_id: int, ids: list[int]) -> int:
+    ids = [int(i) for i in ids if i]
+    if not ids:
+        return 0
+    marks = ",".join("?" * len(ids))
+    _write(
+        f"UPDATE messages SET deleted = 1 WHERE connection_id = ? AND chat_id = ? AND message_id IN ({marks})",
+        (connection_id, chat_id, *ids),
+    )
+    return len(ids)
+
+
+def panel_counters(cids: list[str]) -> dict:
+    if not cids:
+        return {"ch": 0, "ms": 0, "dl": 0, "ed": 0, "md": 0}
+    marks = ",".join("?" * len(cids))
+    p = tuple(cids)
+    row = _rows(
+        "SELECT COUNT(*) AS ms,"
+        " SUM(CASE WHEN deleted = 1 THEN 1 ELSE 0 END) AS dl,"
+        " SUM(CASE WHEN edited = 1 THEN 1 ELSE 0 END) AS ed,"
+        " SUM(CASE WHEN media IS NOT NULL AND media <> '' THEN 1 ELSE 0 END) AS md"
+        f" FROM messages WHERE connection_id IN ({marks})",
+        p,
+    )
+    chats = _rows(f"SELECT COUNT(*) AS c FROM peers WHERE connection_id IN ({marks})", p)
+    r = row[0] if row else {}
+    return {
+        "ch": int(chats[0]["c"]) if chats else 0,
+        "ms": int(r.get("ms") or 0),
+        "dl": int(r.get("dl") or 0),
+        "ed": int(r.get("ed") or 0),
+        "md": int(r.get("md") or 0),
+    }
+
+
+def panel_dialogs(cids: list[str], limit: int = 8) -> list[dict]:
+    if not cids:
+        return []
+    marks = ",".join("?" * len(cids))
+    p = list(cids) + [limit]
+    rows = _rows(
+        "SELECT p.chat_id, p.username, p.name, p.last_seen,"
+        " (SELECT COUNT(*) FROM messages m WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id) AS cnt,"
+        " (SELECT SUM(CASE WHEN m.deleted = 1 THEN 1 ELSE 0 END) FROM messages m"
+        "   WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id) AS dl,"
+        " (SELECT SUM(CASE WHEN m.edited = 1 THEN 1 ELSE 0 END) FROM messages m"
+        "   WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id) AS ed,"
+        " (SELECT SUM(CASE WHEN m.media IS NOT NULL AND m.media <> '' THEN 1 ELSE 0 END) FROM messages m"
+        "   WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id) AS md,"
+        " (SELECT m.text FROM messages m WHERE m.connection_id = p.connection_id AND m.chat_id = p.chat_id"
+        "   AND m.deleted = 0 ORDER BY m.id DESC LIMIT 1) AS last"
+        f" FROM peers p WHERE p.connection_id IN ({marks})"
+        " ORDER BY p.last_seen DESC LIMIT ?",
+        tuple(p),
+    )
+    out = []
+    for r in rows:
+        out.append({
+            "i": r.get("chat_id"),
+            "u": r.get("username") or "",
+            "n": (r.get("name") or r.get("username") or "Без имени")[:20],
+            "t": (r.get("last_seen") or "")[11:16],
+            "c": int(r.get("cnt") or 0),
+            "dl": int(r.get("dl") or 0),
+            "ed": int(r.get("ed") or 0),
+            "md": int(r.get("md") or 0),
+            "l": (r.get("last") or "")[:40],
+        })
+    return out
+
+
 def panel_stats(cids: list[str]) -> dict:
     if not cids:
         return {"chats": 0, "messages": 0}
@@ -440,6 +525,8 @@ def save_business_message(
     text: str,
     author_id: int | None = None,
     author_username: str = "",
+    message_id: int | None = None,
+    media: str = "",
 ) -> None:
     stamp = now_iso()
     statements = [
@@ -462,9 +549,21 @@ def save_business_message(
             (connection_id, chat_id, owner_username, peer_username, peer_name, stamp),
         ),
         (
-            "INSERT INTO messages (user_id, role, text, ts, connection_id, chat_id, author_id, author_username)"
-            " VALUES (NULL, ?, ?, ?, ?, ?, ?, ?)",
-            (role, text[:4000], stamp, connection_id, chat_id, author_id, author_username[:64]),
+            "INSERT INTO messages (user_id, role, text, ts, connection_id, chat_id, author_id,"
+            " author_username, message_id, media)"
+            " VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT DO NOTHING",
+            (
+                role,
+                text[:4000],
+                stamp,
+                connection_id,
+                chat_id,
+                author_id,
+                author_username[:64],
+                message_id,
+                media,
+            ),
         ),
     ]
     with _lock:

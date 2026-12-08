@@ -6,37 +6,22 @@
 <title>A-Gamma — панель</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root{
-    --bg:#0f1620;
-    --panel:#16202c;
-    --card:#1a2532;
-    --card2:#202d3c;
-    --line:rgba(255,255,255,.07);
-    --txt:#e9eff6;
-    --dim:#8ea1b4;
-    --accent:#3fa9f5;
-    --ok:#34c759;
-  }
+  :root{--bg:#0f1620;--card:#1a2532;--line:rgba(255,255,255,.07);--txt:#e9eff6;--dim:#8ea1b4;--accent:#3fa9f5}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-  body{
-    padding-bottom:calc(92px + env(safe-area-inset-bottom));
-    background-image:radial-gradient(circle at 15% 0%,rgba(63,169,245,.10),transparent 55%),
-                     radial-gradient(circle at 95% 8%,rgba(94,194,255,.05),transparent 45%);
-    background-attachment:fixed;
-  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  body{padding-bottom:calc(92px + env(safe-area-inset-bottom));
+    background-image:radial-gradient(circle at 15% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 55%),
+                     radial-gradient(circle at 95% 8%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 45%);
+    background-attachment:fixed}
   .wrap{padding:10px 12px 6px;max-width:720px;margin:0 auto}
-
-  .head{background:linear-gradient(165deg,#1b2836,#141d27);border:1px solid var(--line);
-    border-radius:24px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
-  .head .caps{font-size:11px;letter-spacing:.4px;color:var(--dim)}
+  .head{background:linear-gradient(165deg,#1b2836,#141d27);border:1px solid var(--line);border-radius:24px;
+    padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  .caps{font-size:11px;letter-spacing:.4px;color:var(--dim)}
   .head h1{margin:2px 0 0;font-size:25px;font-weight:700;letter-spacing:-.5px}
-  .head .acts{margin-left:auto;display:flex;gap:8px}
+  .acts{margin-left:auto;display:flex;gap:8px}
   .circ{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#1e2b3a;
     color:#cfe2f5;font-size:17px;display:grid;place-items:center;cursor:pointer}
   .circ:active{transform:scale(.95)}
-
   .user{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
     border-radius:18px;padding:10px 12px;margin-bottom:14px}
   .ava{width:40px;height:40px;border-radius:50%;background:#243343;display:grid;place-items:center;
@@ -45,93 +30,89 @@
   .who{font-size:15px;font-weight:600;line-height:1.15}
   .sid{font-size:12px;color:var(--dim);margin-top:3px;display:flex;align-items:center;gap:8px}
   .copy{border:none;background:none;color:var(--accent);font-size:12px;padding:0;cursor:pointer}
-
   .sec{font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);
     margin:16px 4px 8px;display:flex;align-items:center;gap:8px}
   .cnt{background:#22303f;color:#cfe2f5;border-radius:999px;padding:2px 9px;font-size:11px;letter-spacing:0}
-
   .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
-  .chip{white-space:nowrap;border:1px solid var(--line);background:#1a2532;color:#cbd9e6;
-    border-radius:999px;padding:9px 16px;font-size:14px;cursor:pointer}
-  .chip.on{background:#26486a;border-color:#3d6b96;color:#eaf4ff;font-weight:600}
-
+  .chip{white-space:nowrap;border:1px solid var(--line);background:#1a2532;color:#cbd9e6;border-radius:999px;
+    padding:9px 16px;font-size:14px;cursor:pointer;font-family:inherit}
+  .chip.on{background:color-mix(in srgb,var(--accent) 30%,#16202b);border-color:var(--accent);color:#eaf4ff;font-weight:600}
   .search{display:flex;align-items:center;gap:10px;background:#16202b;border:1px solid var(--line);
     border-radius:16px;padding:13px 14px;margin:0 0 12px}
   .search input{flex:1;background:none;border:none;outline:none;color:var(--txt);font-size:15px;font-family:inherit}
   .search input::placeholder{color:#6d7f91}
-
   .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:10px}
   .card h3{margin:0 0 4px;font-size:16px;font-weight:600}
   .card p{margin:0;font-size:13px;color:var(--dim);line-height:1.45}
   .row{display:flex;align-items:center;gap:12px}
-  .row .grow{flex:1;min-width:0}
+  .grow{flex:1;min-width:0}
   .row + .row{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-
-  .ico{width:38px;height:38px;border-radius:12px;background:#22303f;display:grid;place-items:center;
-    font-size:16px;flex:0 0 auto}
-
-  .empty{text-align:center;padding:32px 18px;background:var(--card);border:1px solid var(--line);border-radius:20px}
+  .ico{width:38px;height:38px;border-radius:12px;background:#22303f;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+  .dlg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 12px;margin-bottom:9px;
+    display:flex;gap:11px;align-items:center;cursor:pointer}
+  .dlg:active{transform:scale(.99)}
+  .dlg .av{width:42px;height:42px;border-radius:50%;background:#243343;display:grid;place-items:center;
+    font-weight:700;color:var(--accent);font-size:15px;flex:0 0 auto}
+  .dlg .nm{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .dlg .pv{font-size:12.5px;color:var(--dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dlg .tm{font-size:11.5px;color:#6d7f91;margin-left:auto;align-self:flex-start;flex:0 0 auto}
+  .badge{font-size:10px;padding:1px 6px;border-radius:999px;background:#2a3a4c;color:#b8cde2;font-weight:600}
+  .badge.d{background:#4a2330;color:#ffb3c1}
+  .badge.e{background:#3c3520;color:#ffe08a}
+  .badge.m{background:#1f3d46;color:#8fe3f0}
+  .empty{text-align:center;padding:30px 18px;background:var(--card);border:1px solid var(--line);border-radius:20px}
   .empty .big{width:60px;height:60px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
-    background:radial-gradient(circle,rgba(255,186,73,.20),rgba(255,186,73,.04));
-    border:1px solid rgba(255,186,73,.35);font-size:26px}
+    background:radial-gradient(circle,rgba(255,186,73,.20),rgba(255,186,73,.04));border:1px solid rgba(255,186,73,.35);font-size:26px}
   .empty h3{margin:0 0 8px;font-size:17px}
   .empty p{margin:0;color:var(--dim);font-size:13px;line-height:1.5}
-
-  .cmd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:9px;
-    display:flex;gap:11px;align-items:flex-start}
-  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#bfe0ff;
-    background:#22303f;border:1px solid var(--line);border-radius:9px;padding:5px 9px;white-space:nowrap;flex:0 0 auto}
+  .cmd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:9px;display:flex;gap:11px;align-items:flex-start}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#bfe0ff;background:#22303f;
+    border:1px solid var(--line);border-radius:9px;padding:5px 9px;white-space:nowrap;flex:0 0 auto}
   .cmd .t{font-size:14.5px;font-weight:600;line-height:1.25}
   .cmd .d{font-size:12.5px;color:var(--dim);margin-top:3px;line-height:1.4}
   .cmd .cp{margin-left:auto;background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;padding:2px 4px}
-
   .toggle{display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer}
   .toggle + .toggle{border-top:1px solid var(--line)}
   .toggle .tx{flex:1;min-width:0}
   .toggle .tx b{display:block;font-size:14.5px;font-weight:600}
   .toggle .tx span{font-size:12px;color:var(--dim)}
   .sw{width:48px;height:28px;border-radius:999px;background:#2b3a4a;position:relative;transition:.18s;flex:0 0 auto}
-  .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
-    background:#93a7ba;transition:.18s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#93a7ba;transition:.18s}
   .sw.on{background:var(--accent)}
   .sw.on::after{left:23px;background:#fff}
-
   .btn{border:none;border-radius:14px;padding:13px 16px;font-size:14.5px;font-weight:600;cursor:pointer;
     background:var(--accent);color:#04121e;font-family:inherit;width:100%}
   .btn.ghost{background:#22303f;color:#cfe2f5;border:1px solid var(--line)}
   .btn.small{width:auto;padding:9px 15px;font-size:13.5px}
   .btn:active{transform:scale(.985)}
-
-  .dots{display:flex;gap:12px;padding:4px 2px}
+  .dots{display:flex;gap:12px;padding:4px 2px;flex-wrap:wrap}
   .dot{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}
   .dot.on{border-color:#dbeaff}
-
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,22,32,.97);
-    backdrop-filter:blur(16px);border-top:1px solid var(--line);
-    display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
-  .tab{flex:1;text-align:center;color:#6d7f91;font-size:10.5px;padding:3px 2px;cursor:pointer;
-    border:none;background:none;font-family:inherit}
+  select,textarea{width:100%;background:#16202b;color:var(--txt);border:1px solid var(--line);
+    border-radius:12px;padding:12px;font-size:14px;font-family:inherit;resize:vertical}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,22,32,.97);backdrop-filter:blur(16px);
+    border-top:1px solid var(--line);display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+  .tab{flex:1;text-align:center;color:#6d7f91;font-size:10.5px;padding:3px 2px;cursor:pointer;border:none;background:none;font-family:inherit}
   .tab .g{display:block;font-size:19px;line-height:1.2;margin-bottom:2px;opacity:.75}
   .tab.on{color:var(--accent)}
   .tab.on .g{opacity:1}
-
-  .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));
-    transform:translateX(-50%) translateY(12px);background:#26486a;color:#eaf4ff;
-    padding:10px 18px;border-radius:12px;font-size:13.5px;opacity:0;transition:.2s;
+  .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);
+    background:#26486a;color:#eaf4ff;padding:10px 18px;border-radius:12px;font-size:13.5px;opacity:0;transition:.2s;
     pointer-events:none;z-index:40;border:1px solid #3d6b96;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .hide{display:none}
-  .pill{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#22303f;color:#cfe2f5}
+  .pill{font-size:11.5px;padding:5px 10px;border-radius:999px;background:#22303f;color:#cfe2f5;flex:0 0 auto}
+  body.compact .card{padding:9px 11px;border-radius:16px}
+  body.compact .dlg{padding:7px 9px;margin-bottom:6px}
+  body.compact .sec{margin:10px 2px 6px}
+  body.compact .cmd{padding:9px 10px;margin-bottom:6px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head">
-    <div>
-      <div class="caps" id="caps">A-Gamma</div>
-      <h1 id="title">Архив</h1>
-    </div>
+    <div><div class="caps" id="caps">A-Gamma</div><h1 id="title">Архив</h1></div>
     <div class="acts">
       <button class="circ" id="btnRefresh" title="Обновить">⟳</button>
       <button class="circ" id="btnClose" title="Закрыть">✕</button>
@@ -142,15 +123,13 @@
     <div class="ava" id="ava">A</div>
     <div class="grow">
       <div class="who" id="userName">Пользователь</div>
-      <div class="sid">ID: <span id="userId">—</span>
-        <button class="copy" id="copyId">Копировать</button>
-      </div>
+      <div class="sid">ID: <span id="userId">—</span><button class="copy" id="copyId">Копировать</button></div>
     </div>
     <span class="pill" id="bizPill">⚪ Не подключён</span>
   </div>
 
   <section data-page="archive">
-    <div class="sec">Архив чатов <span class="cnt" id="archCount">0</span></div>
+    <div class="sec">Диалоги <span class="cnt" id="archCount">0</span></div>
     <div class="chips" id="archChips">
       <button class="chip on" data-filter="all">Все</button>
       <button class="chip" data-filter="media">Медиа</button>
@@ -161,36 +140,25 @@
     <div id="archList"></div>
   </section>
 
+  <section data-page="dialog" class="hide">
+    <div id="dlgView"></div>
+  </section>
+
   <section data-page="deleted" class="hide">
-    <div class="sec">Удалённые сообщения</div>
-    <div class="empty">
-      <div class="big">🗑</div>
-      <h3>Удалённых пока нет</h3>
-      <p>Сообщения, удалённые в подключённом бизнес-чате, попадут сюда с текстом, автором и временем —
-         как только подключение активно и бот видит переписку.</p>
-    </div>
+    <div class="sec">Удалённые <span class="cnt" id="delCount">0</span></div>
+    <div id="delList"></div>
   </section>
 
   <section data-page="burn" class="hide">
-    <div class="sec">Сгорающие медиа</div>
-    <div class="empty">
-      <div class="big">⏱</div>
-      <h3>Нет сгорающих медиа</h3>
-      <p>Самоуничтожающиеся фото и видео сохраняются здесь на 10 минут в исходном качестве.</p>
-    </div>
+    <div class="sec">Медиа в архиве <span class="cnt" id="burnCount">0</span></div>
+    <div id="burnList"></div>
   </section>
 
   <section data-page="modules" class="hide">
     <div class="sec">Модули</div>
-    <div class="card">
-      <div class="row">
-        <div class="grow">
-          <h3>Пользовательские команды</h3>
-          <p>Сценарии для бизнес-чатов A-Gamma.</p>
-        </div>
-        <button class="btn small" id="newModule">+ Создать</button>
-      </div>
-    </div>
+    <div class="card"><div class="row"><div class="grow"><h3>Пользовательские команды</h3>
+      <p>Сценарии для бизнес-чатов A-Gamma.</p></div>
+      <button class="btn small" id="newModule">+ Создать</button></div></div>
     <div class="chips" id="modChips">
       <button class="chip on" data-mfilter="all">Каталог</button>
       <button class="chip" data-mfilter="on">Установленные</button>
@@ -204,7 +172,7 @@
     <div class="card">
       <div class="toggle" data-toggle="haptic"><div class="ico">⚡</div>
         <div class="tx"><b>Тактильный отклик</b><span>Вибрация при переключениях</span></div>
-        <div class="sw on" data-sw="haptic"></div></div>
+        <div class="sw" data-sw="haptic"></div></div>
       <div class="toggle" data-toggle="sound"><div class="ico">🔊</div>
         <div class="tx"><b>Звуковые эффекты</b><span>Щелчок при переключениях</span></div>
         <div class="sw" data-sw="sound"></div></div>
@@ -214,7 +182,7 @@
       <div class="row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
         <div class="ico">🎨</div>
         <div class="grow"><b style="font-size:14.5px">Акцент оформления</b>
-          <div style="font-size:12px;color:var(--dim)">Цвет подсветки элементов</div></div>
+          <div style="font-size:12px;color:var(--dim)">Цвет подсветки</div></div>
       </div>
       <div class="dots" id="accentDots">
         <div class="dot on" data-accent="#3fa9f5" style="background:#3fa9f5"></div>
@@ -226,14 +194,14 @@
       </div>
       <div class="row">
         <div class="ico">📶</div>
-        <div class="grow"><b style="font-size:14.5px">Задержка сети (Ping)</b>
-          <div style="font-size:12px;color:var(--dim)" id="pingState">Нажмите для проверки отклика</div></div>
+        <div class="grow"><b style="font-size:14.5px">Задержка сети</b>
+          <div style="font-size:12px;color:var(--dim)" id="pingState">Нажмите для проверки</div></div>
         <button class="btn small ghost" id="pingBtn">тест</button>
       </div>
       <div class="row">
         <div class="ico" style="background:#3a2028">🗑</div>
         <div class="grow"><b style="font-size:14.5px">Очистить кэш</b>
-          <div style="font-size:12px;color:var(--dim)">Удерживайте 1.2 с для сброса</div></div>
+          <div style="font-size:12px;color:var(--dim)">Удерживайте 1.2 с</div></div>
         <button class="btn small" id="cacheBtn" style="background:#7f2c3a;color:#ffd9df">Удерживайте</button>
       </div>
     </div>
@@ -241,20 +209,15 @@
     <div class="sec">ИИ-автоответчик</div>
     <div class="card">
       <div class="toggle" data-toggle="autoai"><div class="ico">🤖</div>
-        <div class="tx"><b>Включить автоответы ИИ</b><span>Бот отвечает в бизнес-чатах вместо вас</span></div>
+        <div class="tx"><b>Включить автоответы ИИ</b><span>Отвечает в бизнес-чатах</span></div>
         <div class="sw" data-sw="autoai"></div></div>
       <div style="margin-top:14px">
         <b style="font-size:14px">Формат ответа</b>
-        <select id="autoFormat" style="margin-top:8px;width:100%;background:#16202b;color:var(--txt);
-          border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;font-family:inherit">
-          <option value="text">Текст</option>
-          <option value="short">Коротко</option>
-          <option value="formal">Официально</option>
+        <select id="autoFormat" style="margin-top:8px">
+          <option value="text">Текст</option><option value="short">Коротко</option><option value="formal">Официально</option>
         </select>
         <b style="font-size:14px;display:block;margin-top:14px">Инструкция автоответчику</b>
-        <textarea id="autoPrompt" rows="3" placeholder="Например: я на встрече, отвечу после 18:00"
-          style="margin-top:8px;width:100%;background:#16202b;color:var(--txt);border:1px solid var(--line);
-          border-radius:12px;padding:12px;font-size:14px;resize:vertical;font-family:inherit"></textarea>
+        <textarea id="autoPrompt" rows="3" placeholder="Например: я на встрече, отвечу после 18:00" style="margin-top:8px"></textarea>
         <button class="btn" id="autoSave" style="margin-top:10px">Сохранить</button>
       </div>
     </div>
@@ -266,17 +229,13 @@
         <div class="sw" data-sw="afk"></div></div>
     </div>
 
-    <div class="sec">Подключения и интеграции</div>
+    <div class="sec">Подключения</div>
     <div class="card">
-      <div class="row">
-        <div class="grow"><h3>Telegram Business</h3><p id="bizState">Проверьте статус в боте: /biz</p></div>
-      </div>
+      <div class="row"><div class="grow"><h3>Telegram Business</h3><p id="bizState">Проверьте статус в боте: /biz</p></div></div>
       <button class="btn ghost" id="bizBtn" style="margin-top:12px">Как подключить</button>
     </div>
     <div class="card">
-      <div class="row">
-        <div class="grow"><h3>Личный бот</h3><p id="personalState">Ещё не подключён.</p></div>
-      </div>
+      <div class="row"><div class="grow"><h3>Личный бот</h3><p id="personalState">Ещё не подключён.</p></div></div>
       <button class="btn" id="personalBtn" style="margin-top:12px">Подключить бота</button>
     </div>
   </section>
@@ -303,164 +262,211 @@
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0f1620'); tg.setBackgroundColor('#0f1620'); } catch(e){} }
 
-const TITLES = {archive:'Архив чатов', deleted:'Удалённые', burn:'Сгорающее', modules:'Модули', settings:'Настройки', commands:'Команды'};
-const KEY = 'agamma.panel.v1';
+const TITLES = {archive:'Архив чатов', dialog:'Диалог', deleted:'Удалённые', burn:'Сгорающее',
+                modules:'Модули', settings:'Настройки', commands:'Команды'};
+const KEY = 'agamma.panel.v2';
+const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[]};
 
 const COMMANDS = [
-  ['/start','Главное меню','Профиль, статус подключения и кнопки панели.'],
-  ['/help','Как пользоваться','Инструкция по тексту, фото и режимам.'],
+  ['/start','Главное меню','Профиль, статус и кнопки панели.'],
+  ['/help','Как пользоваться','Текст, фото и режимы.'],
   ['/vopros','О боте','Что умеет A-Gamma.'],
   ['/aboutme','Что я о тебе знаю','Сводка по переписке.'],
-  ['/repley','Диалоги и родство','Кто с кем общается и кем приходится.'],
+  ['/repley','Диалоги и родство','Кто с кем общается.'],
   ['/reset','Очистить контекст','Начать разговор заново.'],
   ['/dir','Агрессивный режим','Короче и жёстче.'],
   ['/andir','Спокойный режим','Обычный тон.'],
   ['/adm','Telegram Business','Подключение бизнес-аккаунта.'],
-  ['/biz','Диагностика подключений','Админ: что реально видит Telegram.'],
-  ['/personal','Личный бот','Создать копию бота под себя.'],
-  ['/users','Пользователи','Админ: база пользователей.'],
+  ['/biz','Диагностика','Админ: что видит Telegram.'],
+  ['/personal','Личный бот','Копия бота под вас.'],
+  ['/users','Пользователи','Админ: база.'],
   ['/broadcast','Рассылка','Админ: сообщение по базе.'],
   ['/tech','Техническое состояние','Админ: версия и аптайм.']
 ];
 
 const MODULES = [
   ['🤖','ИИ-ответчик','Отвечает в бизнес-чатах вместо вас.','autoai'],
-  ['🧾','Пересказ переписки','Сжимает длинную переписку в сводку.','digest'],
+  ['🧾','Пересказ переписки','Сжимает переписку в сводку.','digest'],
   ['👪','Определение родства','Разбирает, кем приходятся участники.','kin'],
-  ['🔔','Напоминания','Пингует, если важный человек не ответил.','remind']
+  ['🔔','Напоминания','Пингует, если не ответили.','remind']
 ];
 
-const ACCOUNTS = ['#3fa9f5','#41c8e8','#8b5cf6','#22c55e','#ef4444','#f59e0b'];
-const store = { state: null, cloud: false };
+const state = {cfg:null, filter:'all', query:'', mfilter:'all', page:'archive'};
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const toast = t => { const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._h); el._h=setTimeout(()=>el.classList.remove('show'),1700); };
-const haptic = () => { try { if (tg && tg.HapticFeedback && store.state && store.state.haptic) tg.HapticFeedback.selectionChanged(); } catch(e){} };
-const beep = () => { if (!store.state || !store.state.sound) return; try {
+const haptic = () => { try { if (tg && tg.HapticFeedback && state.cfg.haptic) tg.HapticFeedback.selectionChanged(); } catch(e){} };
+const beep = () => { if (!state.cfg || !state.cfg.sound) return; try {
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  const c = new C(); const o = c.createOscillator(); const g = c.createGain();
+  const c = new C(), o = c.createOscillator(), g = c.createGain();
   o.frequency.value = 660; g.gain.value = .04; o.connect(g); g.connect(c.destination); o.start();
   o.stop(c.currentTime + .05); setTimeout(()=>c.close(), 120); } catch(e){} };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 
-function defaults(){
-  return {haptic:true, sound:false, compact:false, autoai:false, afk:false,
-          accent:'#3fa9f5', format:'text', prompt:'', installed:{}};
-}
+function defaults(){ return {haptic:true, sound:false, compact:false, autoai:false, afk:false,
+  accent:'#3fa9f5', format:'text', prompt:'', installed:{}}; }
 
-function load(){
+function loadCfg(){
   try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(defaults(), JSON.parse(raw)); } catch(e){}
   return defaults();
 }
-
-function save(){
-  const raw = JSON.stringify(store.state);
+function saveCfg(){
+  const raw = JSON.stringify(state.cfg);
   try { localStorage.setItem(KEY, raw); } catch(e){}
-  if (tg && tg.CloudStorage && store.cloud) {
-    try { tg.CloudStorage.setItem(KEY, raw, () => {}); } catch(e){}
-  }
+  try { if (tg && tg.CloudStorage) tg.CloudStorage.setItem(KEY, raw, ()=>{}); } catch(e){}
+}
+
+function readPayload(){
+  const m = (location.hash || '').match(/p=([A-Za-z0-9_-]+)/);
+  if (!m) return null;
+  try {
+    const b = m[1].replace(/-/g,'+').replace(/_/g,'/');
+    const pad = b + '==='.slice((b.length + 3) % 4);
+    return JSON.parse(decodeURIComponent(escape(atob(pad))));
+  } catch(e){ return null; }
 }
 
 function applyAccent(){
-  document.documentElement.style.setProperty('--accent', store.state.accent);
-  $$('#accentDots .dot').forEach(d => d.classList.toggle('on', d.dataset.accent === store.state.accent));
+  document.documentElement.style.setProperty('--accent', state.cfg.accent);
+  $$('#accentDots .dot').forEach(d => d.classList.toggle('on', d.dataset.accent === state.cfg.accent));
 }
-
 function applyToggles(){
-  const s = store.state;
-  $$('.sw').forEach(sw => sw.classList.toggle('on', !!s[sw.dataset.sw]));
-  const sel = $('#autoFormat');
-  if (sel) sel.value = s.format || 'text';
-  const pr = $('#autoPrompt');
-  if (pr) pr.value = s.prompt || '';
-  document.body.classList.toggle('compact', !!s.compact);
+  const c = state.cfg;
+  $$('.sw').forEach(sw => sw.classList.toggle('on', !!c[sw.dataset.sw]));
+  document.body.classList.toggle('compact', !!c.compact);
+  const sel = $('#autoFormat'); if (sel) sel.value = c.format || 'text';
+  const pr = $('#autoPrompt'); if (pr) pr.value = c.prompt || '';
 }
 
-function renderCommands(q=''){
+function statusPill(){
+  const pill = $('#bizPill');
+  pill.textContent = DATA.c ? '✅ Подключён' : '⚪ Не подключён';
+  pill.style.background = DATA.c ? 'rgba(52,199,89,.18)' : '#22303f';
+  pill.style.color = DATA.c ? '#7ee6a1' : '#cfe2f5';
+  $('#bizState').textContent = DATA.c
+    ? 'Подключён: бот видит ваши чаты и обновляет архив.'
+    : 'Не подключён: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot, затем /adm в боте.';
+}
+
+function dialogCard(d){
+  const badges =
+    (d.dl ? '<span class="badge d">удал. ' + d.dl + '</span>' : '') +
+    (d.ed ? '<span class="badge e">изм. ' + d.ed + '</span>' : '') +
+    (d.md ? '<span class="badge m">медиа ' + d.md + '</span>' : '');
+  return '<div class="dlg" data-dlg="' + esc(d.i) + '">' +
+    '<div class="av">' + esc((d.n || '?')[0].toUpperCase()) + '</div>' +
+    '<div class="grow"><div class="nm">' + esc(d.n) + badges + '</div>' +
+    '<div class="pv">' + esc(d.l || (d.c + ' сообщений')) + '</div></div>' +
+    '<div class="tm">' + esc(d.t || '') + '</div></div>';
+}
+
+function matchFilter(d){
+  if (state.filter === 'media') return d.md > 0;
+  if (state.filter === 'del') return d.dl > 0;
+  if (state.filter === 'edit') return d.ed > 0;
+  return true;
+}
+
+function renderArchive(){
+  const q = state.query.toLowerCase();
+  const list = DATA.d.filter(d => matchFilter(d) &&
+    (!q || (d.n + ' ' + d.u + ' ' + d.l).toLowerCase().includes(q)));
+  $('#archCount').textContent = list.length;
+  if (!DATA.c) {
+    $('#archList').innerHTML = '<div class="empty"><div class="big">🔌</div><h3>Бот не подключён</h3>' +
+      '<p>Подключите Telegram Business, и архив начнёт наполняться: диалоги, медиа, удалённые и изменённые сообщения.</p></div>';
+    return;
+  }
+  if (!list.length) {
+    $('#archList').innerHTML = '<div class="empty"><div class="big">🗂</div><h3>' +
+      (DATA.d.length ? 'Ничего не найдено' : 'Архив пуст') + '</h3><p>' +
+      (DATA.d.length ? 'Смените фильтр или запрос.' : 'Сообщений ещё не было — напишите кому-нибудь в подключённом чате.') + '</p></div>';
+    return;
+  }
+  $('#archList').innerHTML = list.map(dialogCard).join('');
+}
+
+function renderDeleted(){
+  const list = DATA.d.filter(d => d.dl > 0);
+  const total = DATA.s.dl || 0;
+  $('#delCount').textContent = total;
+  $('#delList').innerHTML = total
+    ? list.map(d => '<div class="card"><div class="row"><div class="ico">🗑</div><div class="grow">' +
+        '<h3>' + esc(d.n) + '</h3><p>Удалено сообщений: ' + d.dl + ' · всего в диалоге ' + d.c + '</p></div></div></div>').join('')
+    : '<div class="empty"><div class="big">🗑</div><h3>Удалённых нет</h3>' +
+      '<p>Когда собеседник удалит сообщение в подключённом чате, оно останется здесь.</p></div>';
+}
+
+function renderBurn(){
+  const list = DATA.d.filter(d => d.md > 0);
+  const total = DATA.s.md || 0;
+  $('#burnCount').textContent = total;
+  $('#burnList').innerHTML = total
+    ? list.map(d => '<div class="card"><div class="row"><div class="ico">🔥</div><div class="grow">' +
+        '<h3>' + esc(d.n) + '</h3><p>Медиа: ' + d.md + ' · сообщений: ' + d.c + '</p></div></div></div>').join('')
+    : '<div class="empty"><div class="big">⏱</div><h3>Медиа нет</h3>' +
+      '<p>Фото, видео, голосовые и файлы из подключённых чатов считаются здесь.</p></div>';
+}
+
+function renderDialog(id){
+  const d = DATA.d.find(x => String(x.i) === String(id));
+  if (!d) { openPage('archive'); return; }
+  $('#dlgView').innerHTML =
+    '<div class="card"><div class="row"><div class="av" style="width:46px;height:46px;border-radius:50%;' +
+      'background:#243343;display:grid;place-items:center;font-weight:700;color:var(--accent)">' +
+      esc((d.n||'?')[0].toUpperCase()) + '</div><div class="grow"><h3>' + esc(d.n) + '</h3>' +
+      '<p>' + (d.u ? '@' + esc(d.u) : 'юзернейм скрыт') + ' · ID ' + esc(d.i) + '</p></div></div>' +
+      '<div class="row"><div class="grow"><p>Сообщений: <b>' + d.c + '</b> · удалённых: <b>' + d.dl +
+      '</b> · изменённых: <b>' + d.ed + '</b> · медиа: <b>' + d.md + '</b></p></div></div>' +
+      '<div class="row"><div class="grow"><p style="color:var(--txt)">' + esc(d.l || '—') + '</p>' +
+      '<p style="margin-top:6px">Последняя запись, ' + esc(d.t || '') + '</p></div></div>' +
+      '<button class="btn ghost" data-copy-username="' + esc(d.u) + '" style="margin-top:14px">Скопировать @username</button>' +
+      '<button class="btn" data-back="archive" style="margin-top:9px">К списку</button></div>';
+  openPage('dialog');
+}
+
+function renderCommands(q){
   const list = COMMANDS.filter(c => !q || (c[0]+' '+c[1]+' '+c[2]).toLowerCase().includes(q.toLowerCase()));
   $('#cmdList').innerHTML = list.map(c =>
-    '<div class="cmd"><div class="code">'+c[0]+'</div><div class="grow"><div class="t">'+c[1]+'</div>'+
-    '<div class="d">'+c[2]+'</div></div><button class="cp" data-copy="'+c[0]+'">⧉</button></div>'
+    '<div class="cmd"><div class="code">' + c[0] + '</div><div class="grow"><div class="t">' + c[1] +
+    '</div><div class="d">' + c[2] + '</div></div><button class="cp" data-copy="' + c[0] + '">⧉</button></div>'
   ).join('') || '<div class="empty"><h3>Ничего не найдено</h3></div>';
   $('#cmdCount').textContent = list.length;
 }
 
-function renderModules(filter='all'){
-  const inst = store.state.installed || {};
+function renderModules(){
+  const inst = state.cfg.installed || {};
   let list = MODULES;
-  if (filter === 'on') list = MODULES.filter(m => inst[m[3]]);
-  if (filter === 'my') list = [];
+  if (state.mfilter === 'on') list = MODULES.filter(m => inst[m[3]]);
+  if (state.mfilter === 'my') list = [];
   if (!list.length) {
-    $('#modList').innerHTML = '<div class="empty"><div class="big">🧩</div><h3>Пусто</h3>' +
-      '<p>' + (filter === 'my' ? 'Свои модули появятся здесь после создания в боте.' : 'Ничего не установлено. Откройте каталог.') + '</p></div>';
+    $('#modList').innerHTML = '<div class="empty"><div class="big">🧩</div><h3>Пусто</h3><p>' +
+      (state.mfilter === 'my' ? 'Свои модули создаются в боте.' : 'Ничего не установлено.') + '</p></div>';
     return;
   }
   $('#modList').innerHTML = list.map(m => {
     const on = !!inst[m[3]];
-    return '<div class="card"><div class="row"><div class="ico">'+m[0]+'</div><div class="grow">'+
-      '<h3>'+m[1]+'</h3><p>'+m[2]+'</p></div></div>'+
-      '<button class="btn '+(on?'ghost':'')+'" data-mod="'+m[3]+'" style="margin-top:12px">'+
-      (on?'✓ Установлен':'Установить')+'</button></div>';
+    return '<div class="card"><div class="row"><div class="ico">' + m[0] + '</div><div class="grow"><h3>' +
+      m[1] + '</h3><p>' + m[2] + '</p></div></div>' +
+      '<button class="btn ' + (on ? 'ghost' : '') + '" data-mod="' + m[3] + '" style="margin-top:12px">' +
+      (on ? '✓ Установлен' : 'Установить') + '</button></div>';
   }).join('');
 }
 
-function renderArchive(){
-  const st = window.__stats;
-  if (st && (st.d || st.m)) {
-    $('#archList').innerHTML = '<div class="card"><div class="row"><div class="ico">🗂</div>' +
-      '<div class="grow"><h3>В базе ' + st.d + ' диалог(ов)</h3><p>' + st.m +
-      ' сообщений сохранено. Тексты откройте в боте: /repley.</p></div></div></div>';
-    $('#archCount').textContent = st.d;
-    return;
-  }
-  $('#archList').innerHTML = '<div class="empty"><div class="big">🗂</div><h3>Архив пуст</h3>' +
-    '<p>Сообщения появляются, когда подключён Telegram Business. Подключите: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot.</p></div>';
-  $('#archCount').textContent = '0';
-}
-
-
-function readHash(){
-  const m = (location.hash || '').match(/d=([A-Za-z0-9_-]+)/);
-  if (!m) return null;
-  try {
-    const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
-    const pad = b + '==='.slice((b.length + 3) % 4);
-    return JSON.parse(decodeURIComponent(escape(atob(pad))));
-  } catch(e) { return null; }
-}
-
-function applyHash(){
-  const d = readHash();
-  if (!d) return false;
-  const pill = $('#bizPill');
-  pill.textContent = d.c ? '✅ Подключён' : '⚪ Не подключён';
-  pill.style.background = d.c ? 'rgba(52,199,89,.18)' : '#22303f';
-  pill.style.color = d.c ? '#7ee6a1' : '#cfe2f5';
-  $('#bizState').textContent = d.c
-    ? 'Статус подтверждён ботом при открытии меню.'
-    : 'Не подключён. Как подключить — кнопка ниже или /adm в боте.';
-  const st = {c: d.c, d: d.d || 0, m: d.m || 0};
-  window.__stats = st;
-  const empty = $('#archList');
-  if (st.d || st.m) {
-    empty.innerHTML = '<div class="card"><div class="row"><div class="ico">🗂</div><div class="grow">' +
-      '<h3>В базе ' + st.d + ' диалог(ов)</h3><p>' + st.m + ' сообщений сохранено. Тексты откройте в боте: /repley.</p>' +
-      '</div></div></div>';
-    $('#archCount').textContent = st.d;
-  } else {
-    empty.innerHTML = '<div class="empty"><div class="big">🗂</div><h3>Архив пуст</h3>' +
-      '<p>' + (d.c ? 'Подключение активно, но сообщений ещё не было.' :
-        'Сообщения появляются, когда подключён Telegram Business. Подключите: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot.') + '</p></div>';
-    $('#archCount').textContent = '0';
-  }
-  return true;
-}
-
-function go(page){
+function openPage(page){
+  state.page = page;
   $$('section[data-page]').forEach(s => s.classList.toggle('hide', s.dataset.page !== page));
   $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.go === page));
   $('#title').textContent = TITLES[page] || page;
+  window.scrollTo(0,0);
   haptic();
+}
+
+function applyData(){
+  statusPill();
+  renderArchive(); renderDeleted(); renderBurn();
+  $('#fireCount') || null;
 }
 
 function initUser(){
@@ -469,7 +475,7 @@ function initUser(){
   $('#userName').textContent = name;
   $('#userId').textContent = u ? u.id : '—';
   const av = $('#ava');
-  if (u && u.photo_url) av.innerHTML = '<img src="'+u.photo_url+'" alt="">';
+  if (u && u.photo_url) av.innerHTML = '<img src="' + u.photo_url + '" alt="">';
   else av.textContent = (name[0] || 'A').toUpperCase();
 }
 
@@ -481,72 +487,71 @@ async function ping(){
     await fetch('index.html?ping=' + Date.now(), {cache:'no-store'});
     const ms = Math.round(performance.now() - t0);
     st.textContent = 'Отклик: ' + ms + ' мс · ' + (ms < 400 ? 'хорошо' : ms < 900 ? 'нормально' : 'медленно');
-  } catch(e) {
-    st.textContent = 'Нет связи с панелью';
-  }
+  } catch(e) { st.textContent = 'Нет связи с панелью'; }
 }
 
 function bind(){
   document.addEventListener('click', e => {
     const tab = e.target.closest('.tab');
-    if (tab) { go(tab.dataset.go); beep(); return; }
+    if (tab) { openPage(tab.dataset.go); beep(); return; }
+
+    const dlg = e.target.closest('[data-dlg]');
+    if (dlg) { renderDialog(dlg.dataset.dlg); return; }
+
+    if (e.target.dataset.back) { openPage(e.target.dataset.back); return; }
+
+    const cup = e.target.closest('[data-copy-username]');
+    if (cup) { navigator.clipboard?.writeText('@' + cup.dataset.copyUsername); toast('Юзернейм скопирован'); return; }
 
     const chip = e.target.closest('#archChips .chip');
-    if (chip) { $$('#archChips .chip').forEach(c=>c.classList.remove('on')); chip.classList.add('on'); haptic(); return; }
+    if (chip) { state.filter = chip.dataset.filter;
+      $$('#archChips .chip').forEach(c=>c.classList.remove('on')); chip.classList.add('on');
+      renderArchive(); haptic(); return; }
 
     const mchip = e.target.closest('#modChips .chip');
-    if (mchip) { $$('#modChips .chip').forEach(c=>c.classList.remove('on')); mchip.classList.add('on');
-      renderModules(mchip.dataset.mfilter); haptic(); return; }
+    if (mchip) { state.mfilter = mchip.dataset.mfilter;
+      $$('#modChips .chip').forEach(c=>c.classList.remove('on')); mchip.classList.add('on');
+      renderModules(); haptic(); return; }
 
     const mod = e.target.closest('[data-mod]');
     if (mod) {
-      store.state.installed[mod.dataset.mod] = !store.state.installed[mod.dataset.mod];
-      save();
-      const f = ($('#modChips .chip.on') || {}).dataset ? $('#modChips .chip.on').dataset.mfilter : 'all';
-      renderModules(f);
-      toast(store.state.installed[mod.dataset.mod] ? 'Модуль установлен' : 'Модуль отключён');
-      haptic(); beep(); return;
+      state.cfg.installed[mod.dataset.mod] = !state.cfg.installed[mod.dataset.mod];
+      saveCfg(); renderModules();
+      toast(state.cfg.installed[mod.dataset.mod] ? 'Модуль установлен' : 'Модуль отключён'); haptic(); beep(); return;
     }
 
     const cp = e.target.closest('[data-copy]');
     if (cp) { navigator.clipboard?.writeText(cp.dataset.copy); toast('Скопировано: ' + cp.dataset.copy); haptic(); return; }
 
     const dot = e.target.closest('#accentDots .dot');
-    if (dot) { store.state.accent = dot.dataset.accent; save(); applyAccent(); toast('Акцент обновлён'); haptic(); return; }
+    if (dot) { state.cfg.accent = dot.dataset.accent; saveCfg(); applyAccent(); toast('Акцент обновлён'); haptic(); return; }
 
-    const tgRow = e.target.closest('.toggle');
-    if (tgRow) {
-      const key = tgRow.dataset.toggle;
-      store.state[key] = !store.state[key];
-      save(); applyToggles(); haptic(); beep();
-      return;
-    }
+    const tr = e.target.closest('.toggle');
+    if (tr) { const k = tr.dataset.toggle; state.cfg[k] = !state.cfg[k]; saveCfg(); applyToggles(); haptic(); beep(); return; }
 
     if (e.target.id === 'copyId') { navigator.clipboard?.writeText($('#userId').textContent); toast('ID скопирован'); return; }
     if (e.target.id === 'pingBtn') { ping(); return; }
-    if (e.target.id === 'btnRefresh') { toast('Данные обновлены'); applyToggles(); return; }
+    if (e.target.id === 'btnRefresh') { location.reload(); return; }
     if (e.target.id === 'btnClose') { if (tg) tg.close(); return; }
-    if (e.target.id === 'newModule') { go('commands'); toast('Создание модуля — в боте'); return; }
+    if (e.target.id === 'newModule') { openPage('commands'); toast('Создание модуля — в боте'); return; }
     if (e.target.id === 'bizBtn') { if (tg) tg.close(); toast('В боте: /adm'); return; }
     if (e.target.id === 'personalBtn') { if (tg) tg.close(); toast('В боте: 🤖 Личный бот'); return; }
     if (e.target.id === 'autoSave') {
-      store.state.format = $('#autoFormat').value;
-      store.state.prompt = $('#autoPrompt').value;
-      save(); toast('Сохранено'); haptic(); return;
+      state.cfg.format = $('#autoFormat').value;
+      state.cfg.prompt = $('#autoPrompt').value;
+      saveCfg(); toast('Сохранено'); haptic(); return;
     }
   });
 
+  $('#archSearch').addEventListener('input', e => { state.query = e.target.value; renderArchive(); });
   $('#cmdSearch').addEventListener('input', e => renderCommands(e.target.value));
-  $('#autoFormat').addEventListener('change', e => { store.state.format = e.target.value; save(); });
+  $('#autoFormat').addEventListener('change', e => { state.cfg.format = e.target.value; saveCfg(); });
 
   const cb = $('#cacheBtn');
   let hold = null;
-  const start = ev => { ev.preventDefault(); if (hold) return;
-    cb.textContent = 'Держите…';
-    hold = setTimeout(() => {
-      store.state = defaults(); save(); applyAccent(); applyToggles(); renderModules('all');
-      cb.textContent = 'Удерживайте'; toast('Кэш очищен'); hold = null; haptic();
-    }, 1200); };
+  const start = ev => { ev.preventDefault(); if (hold) return; cb.textContent = 'Держите…';
+    hold = setTimeout(() => { state.cfg = defaults(); saveCfg(); applyAccent(); applyToggles();
+      renderModules(); cb.textContent = 'Удерживайте'; toast('Кэш очищен'); hold = null; haptic(); }, 1200); };
   const stop = () => { if (hold) { clearTimeout(hold); hold = null; cb.textContent = 'Удерживайте'; } };
   cb.addEventListener('pointerdown', start);
   cb.addEventListener('pointerup', stop);
@@ -555,18 +560,20 @@ function bind(){
 }
 
 function boot(){
-  store.state = load();
-  applyAccent(); applyToggles(); renderCommands(); renderModules('all'); renderArchive(); initUser(); bind();
-  if (!applyHash()) { go('archive'); } else { go('archive'); }
-  window.addEventListener('hashchange', applyHash);
+  state.cfg = loadCfg();
+  const payload = readPayload();
+  if (payload) { DATA.c = payload.c ? 1 : 0; DATA.s = payload.s || DATA.s; DATA.d = payload.d || []; }
+
+  applyAccent(); applyToggles(); initUser(); bind();
+  renderCommands(''); renderModules(); applyData(); openPage('archive');
 
   if (tg && tg.CloudStorage) {
     try {
       tg.CloudStorage.getItem(KEY, (err, val) => {
         if (!err && val) {
-          try { store.state = Object.assign(defaults(), JSON.parse(val)); store.cloud = true;
-            applyAccent(); applyToggles(); renderModules('all'); } catch(e){}
-        } else { store.cloud = true; }
+          try { state.cfg = Object.assign(defaults(), JSON.parse(val));
+            applyAccent(); applyToggles(); renderModules(); } catch(e){}
+        }
       });
     } catch(e){}
   }
