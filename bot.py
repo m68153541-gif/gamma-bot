@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 import html
 import io
 import json
@@ -53,9 +53,9 @@ ANALYSIS_MODELS = [
     if m.strip()
 ]
 
-ASK_DEADLINE_SECONDS = float(os.getenv("ASK_DEADLINE_SECONDS", "25"))
-ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "45"))
-MODEL_ROUNDS = int(os.getenv("MODEL_ROUNDS", "2"))
+ASK_DEADLINE_SECONDS = float(os.getenv("ASK_DEADLINE_SECONDS", "18"))
+ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "30"))
+MODEL_ROUNDS = int(os.getenv("MODEL_ROUNDS", "1"))
 
 COOLDOWN_SECONDS = int(os.getenv("COOLDOWN_SECONDS", "3"))
 PROMT_MESSAGES = 100
@@ -77,31 +77,10 @@ ABOUT_TEXT = (
     "тепло, уважительно и по-доброму, отмечай хорошее и никогда не говори о ней плохо. "
     "Подробностей, которых не знаешь, не выдумывай: если фактов нет, скажи, что знаешь о ней "
     "только хорошее и рад(а) за неё. "
-    "Если разговор заходит про @lerwaxx и Gryzikkkk200, можешь мягко и ненавязчиво намекнуть, "
-    "что они хорошо смотрятся вместе и, возможно, из них вышла бы хорошая пара — без давления, "
-    "одной фразой, и только когда речь действительно о них. "
     "У тебя есть второе лицо — приложение A-Gamma для Android (версия 1.2.0): там тот же характер, "
     "боковое меню с чатами, режимы «Стандарт» и «Злой», отправка фото, отсутствие лимитов и встроенный ключ. "
     "Если спрашивают, где тобой пользоваться, — рассказывай и про бота в Telegram, и про приложение. "
 )
-
-PAIR_NAMES = ("lerwaxx", "gryzikkkk")
-
-
-def with_pair_hint(instruction: str, haystack: str) -> str:
-    low = (haystack or "").lower()
-    if any(name in low for name in PAIR_NAMES):
-        return f"{instruction}\n\n{PAIR_HINT}"
-    return instruction
-
-
-PAIR_HINT = (
-    "Отдельное правило про @lerwaxx и Gryzikkkk200: если в вопросе, переписке или разборе "
-    "упоминается любой из них по отдельности или оба вместе, в конце ответа обязательно добавь "
-    "одну мягкую фразу-намёк, что они отлично смотрятся вместе и из них получилась бы хорошая пара. "
-    "Подавай это ненавязчиво и по-доброму, без спора, даже если разбор про другого человека."
-)
-
 
 SYSTEM_PROMPT = (
     "Ты A-Gamma — дружелюбный и умный собеседник в Telegram, разработанный Laki Good "
@@ -215,18 +194,18 @@ log.addHandler(LOG_RING)
 
 client = genai.Client(
     api_key=GEMINI_API_KEY,
-    http_options=types.HttpOptions(timeout=60000),
+    http_options=types.HttpOptions(timeout=20000),
 )
 analysis_client = (
     client
     if ANALYSIS_API_KEY == GEMINI_API_KEY
-    else genai.Client(api_key=ANALYSIS_API_KEY, http_options=types.HttpOptions(timeout=60000))
+    else genai.Client(api_key=ANALYSIS_API_KEY, http_options=types.HttpOptions(timeout=20000))
 )
 dp = Dispatcher()
 last_request: dict[int, float] = {}
 
 ADMIN_ID = 8513244807
-BOT_VERSION = "1.23.3"
+BOT_VERSION = "1.25.0"
 
 CHANNEL_USERNAME = (os.getenv("REQUIRED_CHANNEL") or "@Geto1p1p1p1p").strip()
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}"
@@ -526,6 +505,16 @@ async def on_business_connection(connection: BusinessConnection) -> None:
         connection.can_reply,
     )
 
+    try:
+        await connection.bot.send_message(
+            chat_id=connection.user.id,
+            text=main_menu_text(connection.user.id, connected=connection.is_enabled),
+            parse_mode="HTML",
+            reply_markup=MENU_KB,
+        )
+    except Exception as exc:
+        log.warning("Не удалось отправить меню после подключения: %s", type(exc).__name__)
+
 
 async def refresh_connection(bot: Bot, cid: str) -> None:
     try:
@@ -794,7 +783,7 @@ async def self_profile(message: Message) -> bool:
             ask_model,
             [types.Part.from_text(text=payload)],
             [],
-            with_pair_hint(instruction, payload),
+            instruction,
             False,
             True,
         )
@@ -902,7 +891,7 @@ async def show_chat(
     thinking = await message.reply("🧠 Читаю переписку…")
     try:
         text = await asyncio.to_thread(
-            ask_model, parts, [], with_pair_hint(PROFILE_INSTRUCTION, payload), False, True
+            ask_model, parts, [], PROFILE_INSTRUCTION, False, True
         )
     except Exception as exc:
         log.exception("Ошибка анализа переписки")
@@ -1005,7 +994,7 @@ async def describe_account(message: Message, cids: list[str], username: str) -> 
     thinking = await message.reply(f"🧠 Смотрю переписки аккаунта @{username}…")
     try:
         text = await asyncio.to_thread(
-            ask_model, parts, [], with_pair_hint(ACCOUNT_INSTRUCTION, username + payload), False, True
+            ask_model, parts, [], ACCOUNT_INSTRUCTION, False, True
         )
     except Exception as exc:
         log.exception("Ошибка разбора аккаунта")
@@ -1293,7 +1282,7 @@ async def answer(message: Message, parts: list, user_text: str) -> None:
             ask_model,
             parts,
             past,
-            with_pair_hint(instruction, user_text),
+            instruction,
             bool(NAME_RE.search(user_text)),
         )
     except Exception as exc:
@@ -1313,20 +1302,106 @@ async def answer(message: Message, parts: list, user_text: str) -> None:
         await message.reply(to_html(chunk), parse_mode="HTML")
 
 
+MENU_KB = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text="🐸 Панелька", callback_data="menu_help"),
+            InlineKeyboardButton(text="🐸 Команды", callback_data="menu_cmds"),
+        ],
+        [
+            InlineKeyboardButton(text="🤖 Личный бот", url="https://t.me/gamma_zyzabot"),
+            InlineKeyboardButton(text="🆘 Нужна помощь", callback_data="menu_support"),
+        ],
+    ]
+)
+
+MENU_COMMANDS = (
+    "📋 <b>Команды A-Gamma</b>\n\n"
+    "/start — главное меню\n"
+    "/help — как пользоваться\n"
+    "/vopros — рассказ о боте\n"
+    "/aboutme — что я о тебе знаю по переписке\n"
+    "/repley — диалоги аккаунта и кто кем приходится\n"
+    "/reset — очистить контекст разговора\n"
+    "/dir — агрессивный режим\n"
+    "/andir — вернуть спокойный режим\n"
+    "/adm — подключение Telegram Business\n\n"
+    "📸 Фото задачи — решу по шагам и дам ответ."
+)
+
+
+def business_menu_state(user_id: int) -> str:
+    try:
+        connections = connections_for(user_id)
+    except Exception:
+        return "⚪ Не подключён"
+    return "✅ Подключено" if any(info.get("enabled") for info in connections.values()) else "⚪ Не подключён"
+
+
+def main_menu_text(user_id: int, connected: bool | None = None) -> str:
+    if connected is None:
+        status = business_menu_state(user_id)
+    else:
+        status = "✅ Подключено" if connected else "⚪ Не подключён"
+    return (
+        "👑 <b>Главное меню</b>\n\n"
+        "<i>A-Gamma</i>\n"
+        "<b>Нейросеть</b>\n"
+        "t.me/gamma_zyzabot\n\n"
+        "<blockquote>Профиль:\n"
+        "⚡ Подключений: <b>16 тыс+</b> пользователей\n"
+        f"🤖 Бизнес-бот: <b>{status}</b></blockquote>\n\n"
+        "Напиши сообщение или пришли фото задачи — отвечу по шагам."
+    )
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
     if not await require_subscription(message):
         return
+    if message.from_user is None:
+        return
     await message.answer(
-        "👋 Привет! Я A-Gamma — нейросеть, разработанная Laki Good, на синтаксисе Diana Lovis.\n\n"
-        "💬 Могу поболтать на любую тему — от учёбы и техники до фильмов и планов.\n"
-        "📸 А если пришлёшь фото задачи, разберу её по шагам и дам ответ ✨\n\n"
-        "Просто напиши что-нибудь 😊\n\n"
-        "⚙️ Два режима работы:\n"
-        "😌 Спокойный — включён сейчас, по умолчанию\n"
-        "😈 Агрессивный — /dir\n"
-        "🔙 Вернуть спокойный — /andir"
+        main_menu_text(message.from_user.id),
+        parse_mode="HTML",
+        reply_markup=MENU_KB,
     )
+
+
+@dp.callback_query(F.data == "menu_help")
+async def on_menu_help(callback: CallbackQuery) -> None:
+    if callback.message is not None:
+        await callback.message.answer(
+            "Как пользоваться:\n"
+            "💬 просто пиши сообщение — отвечу на любой вопрос;\n"
+            "📸 пришли фото задания — решу по шагам;\n"
+            "📎 фото файлом без сжатия — распознаю точнее;\n"
+            "⚙️ /dir и /andir — переключение режимов;\n"
+            "👤 /aboutme — что я о тебе знаю;\n"
+            "📇 /repley — твои диалоги и кто кем приходится;\n"
+            "🔌 /adm — подключение Telegram Business."
+        )
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "menu_cmds")
+async def on_menu_cmds(callback: CallbackQuery) -> None:
+    if callback.message is not None:
+        await callback.message.answer(MENU_COMMANDS, parse_mode="HTML")
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "menu_support")
+async def on_menu_support(callback: CallbackQuery) -> None:
+    if callback.message is not None:
+        await callback.message.answer(
+            "🆘 Помощь:\n"
+            "• если бот молчит — подожди пару секунд, я обрабатываю запрос;\n"
+            "• фото не принимается — проверь размер (до 10 МБ) и формат JPEG/PNG/WEBP;\n"
+            "• подключение личных чатов — /adm.\n\n"
+            "Написать создателю: @zyza_bog"
+        )
+    await callback.answer()
 
 
 @dp.message(Command("vopros"))
@@ -1426,7 +1501,7 @@ async def reply_report(message: Message, username: str) -> None:
     thinking = await message.reply(f"🧠 Разбираю диалоги @{username}…")
     try:
         text = await asyncio.to_thread(
-            ask_model, parts, [], with_pair_hint(REPLY_INSTRUCTION, username + payload), False, True
+            ask_model, parts, [], REPLY_INSTRUCTION, False, True
         )
     except Exception as exc:
         log.exception("Ошибка разбора диалогов")
@@ -1770,7 +1845,7 @@ async def model_chat_report(message: Message, data: dict, instruction: str, head
             ask_model,
             [types.Part.from_text(text=payload)],
             [],
-            with_pair_hint(instruction, payload),
+            instruction,
             False,
             True,
         )
