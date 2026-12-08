@@ -40,9 +40,7 @@ load_dotenv()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_FALLBACKS = (
-    ",gemini-3.1-flash-lite,gemini-flash-lite-latest,gemini-flash-latest,gemini-2.0-flash-lite"
-)
+DEFAULT_FALLBACKS = ",gemini-flash-lite-latest"
 MODELS = [
     m.strip()
     for m in os.getenv("MODELS", DEFAULT_MODEL + DEFAULT_FALLBACKS).split(",")
@@ -57,8 +55,8 @@ ANALYSIS_MODELS = [
     if m.strip()
 ]
 
-ASK_DEADLINE_SECONDS = float(os.getenv("ASK_DEADLINE_SECONDS", "18"))
-ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "30"))
+ASK_DEADLINE_SECONDS = float(os.getenv("ASK_DEADLINE_SECONDS", "12"))
+ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "20"))
 MODEL_ROUNDS = int(os.getenv("MODEL_ROUNDS", "1"))
 
 COOLDOWN_SECONDS = int(os.getenv("COOLDOWN_SECONDS", "3"))
@@ -1381,7 +1379,7 @@ def ask_model(
                         config=types.GenerateContentConfig(
                             system_instruction=instruction,
                             temperature=0.3,
-                            max_output_tokens=1600 if analysis else 1200,
+                            max_output_tokens=900 if analysis else 600,
                         ),
                     )
                 except Exception as exc:
@@ -1511,7 +1509,7 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
     payload = {
         "c": 1 if connected else 0,
         "s": store.panel_counters(cids),
-        "d": store.panel_archive(cids, 6, 8),
+        "d": store.panel_archive(cids, 6, 12),
         "st": {
             "ai": st.get("autoai", "0"),
             "afk": st.get("afk", "0"),
@@ -1575,12 +1573,12 @@ MENU_COMMANDS = (
 
 
 async def live_connection(user_id: int, bot_obj: Bot | None = None) -> tuple[str, dict] | None:
-    candidates = list(owned_connections(user_id).items())[:5]
+    candidates = list(owned_connections(user_id).items())[:1]
     for cid, info in candidates:
         actual = info
         if bot_obj is not None:
             try:
-                fresh = await asyncio.wait_for(refresh_connection(bot_obj, cid), timeout=6)
+                fresh = await asyncio.wait_for(refresh_connection(bot_obj, cid), timeout=4)
             except Exception as exc:
                 log.warning("Проверка подключения %s не удалась: %s", cid, type(exc).__name__)
                 fresh = None

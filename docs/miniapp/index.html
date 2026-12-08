@@ -310,7 +310,7 @@ const MODULES = [
 ];
 
 const state = {cfg:null, filter:'all', query:'', mfilter:'all', page:'archive',
-               installed:{}, applied:'', progress:{} };
+               installed:{}, applied:'', progress:{}, pending:null };
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -321,6 +321,11 @@ const beep = () => { if (!state.cfg || !state.cfg.sound) return; try {
   const c = new C(), o = c.createOscillator(), g = c.createGain();
   o.frequency.value = 660; g.gain.value = .04; o.connect(g); g.connect(c.destination); o.start();
   o.stop(c.currentTime + .05); setTimeout(()=>c.close(), 120); } catch(e){} };
+function avatarStyle(name){
+  const h = [...String(name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const c1 = 'hsl(' + (h % 360) + ' 62% 46%)', c2 = 'hsl(' + ((h + 45) % 360) + ' 68% 34%)';
+  return 'background:linear-gradient(140deg,' + c1 + ',' + c2 + ')';
+}
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 
 function defaults(){ return {haptic:true, sound:false, compact:false, accent:'#3fa9f5'}; }
@@ -353,6 +358,15 @@ async function decodePayload(){
   }
   return null;
 }
+
+function askSync(label, payload){
+  state.pending = {label: label, payload: payload};
+  $('#syncLabel').textContent = label;
+  $('#syncbar').classList.remove('hide');
+  haptic();
+}
+
+function hideSync(){ state.pending = null; $('#syncbar').classList.add('hide'); }
 
 function openBot(payload){
   const url = 'https://t.me/' + BOT + '?start=' + encodeURIComponent(payload);
@@ -389,7 +403,8 @@ function dialogCard(d){
   const badges = (d.dl ? '<span class="badge d">удал. ' + d.dl + '</span>' : '') +
                  (d.ed ? '<span class="badge e">изм. ' + d.ed + '</span>' : '') +
                  (d.md ? '<span class="badge m">медиа ' + d.md + '</span>' : '');
-  return '<div class="dlg" data-dlg="' + esc(d.i) + '"><div class="av">' + esc((d.n||'?')[0].toUpperCase()) + '</div>' +
+  return '<div class="dlg" data-dlg="' + esc(d.i) + '"><div class="av" style="' + avatarStyle(d.n) + '">' +
+    esc((d.n||'?')[0].toUpperCase()) + '</div>' +
     '<div class="grow"><div class="nm">' + esc(d.n) + badges + '</div>' +
     '<div class="pv">' + esc(d.l || (d.c + ' сообщений')) + '</div></div>' +
     '<div class="tm">' + esc(d.t || '') + '</div></div>';
@@ -420,14 +435,15 @@ function renderChat(id){
   if (!d) { openPage('archive'); return; }
   const msgs = (d.m || []).map(m =>
     '<div class="msg ' + (m.r === 'me' ? 'me' : '') + '">' +
-      (m.r === 'me' ? '' : '<div class="mav">' + esc((d.n||'?')[0].toUpperCase()) + '</div>') +
+      (m.r === 'me' ? '' : '<div class="mav" style="' + avatarStyle(d.n) + ';color:#fff">' +
+        esc((d.n||'?')[0].toUpperCase()) + '</div>') +
       '<div><div class="bub">' + esc(m.t) + (m.x ? ' <span class="tagd">удалено</span>' : '') +
       (m.e ? ' <span class="tage">изм.</span>' : '') + '</div>' +
       '<div class="meta">' + (m.r === 'me' ? 'вы' : esc(d.n)) + ' · ' + esc(m.s) + '</div></div></div>').join('');
   $('#chatView').innerHTML =
     '<div class="chathead"><button class="circ" data-back="archive" style="width:36px;height:36px;font-size:15px">←</button>' +
-    '<div class="av" style="width:38px;height:38px;border-radius:50%;background:#243343;display:grid;place-items:center;' +
-    'font-weight:700;color:var(--accent)">' + esc((d.n||'?')[0].toUpperCase()) + '</div>' +
+    '<div class="av" style="width:38px;height:38px;border-radius:50%;' + avatarStyle(d.n) +
+    ';display:grid;place-items:center;font-weight:700;color:#fff">' + esc((d.n||'?')[0].toUpperCase()) + '</div>' +
     '<div class="grow"><div class="nm" style="font-size:15px;font-weight:600">' + esc(d.n) + '</div>' +
     '<div style="font-size:11.5px;color:var(--dim)">' + (d.u ? '@' + esc(d.u) : 'юзернейм скрыт') +
     ' · ' + d.c + ' сообщений</div></div>' +
@@ -479,8 +495,17 @@ function renderModules(){
       actions = '<div class="btnrow"><button class="btn danger" data-remove="' + m.id + '">Удалить</button>' +
                 '<button class="btn ghost" data-cmd="' + m.id + '">Команда</button></div>';
     }
-    return '<div class="card"><div class="row"><div class="ico">' + m.ico + '</div><div class="grow"><h3>' + m.n +
-      (applied ? ' <span class="badge m">применён</span>' : '') + '</h3><p>' + m.d + '</p></div></div>' + actions + '</div>';
+    const howto = installed
+      ? '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">' +
+        '<div style="font-size:12.5px;color:var(--dim);line-height:1.45">' + m.how + '</div>' +
+        '<div style="margin-top:9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<span style="font-size:11.5px;color:var(--dim)">Команда:</span>' +
+        '<span class="code">' + esc(m.cmd) + '</span></div></div>'
+      : '';
+    return '<div class="card"><div class="row"><div class="ico" style="' + avatarStyle(m.n) + '">' + m.ico +
+      '</div><div class="grow"><h3>' + m.n +
+      (applied ? ' <span class="badge m">применён</span>' : '') + '</h3><p>' + m.d + '</p></div></div>' +
+      howto + actions + '</div>';
   }).join('');
 }
 
@@ -570,6 +595,22 @@ function bind(){
 
     if (e.target.dataset.back) { openPage(e.target.dataset.back); return; }
 
+    if (e.target.closest('[data-sync-ok]')) {
+      const p = state.pending;
+      if (p) {
+        if (p.payload === 'ai_on') DATA.st.ai = '1';
+        if (p.payload === 'ai_off') DATA.st.ai = '0';
+        if (p.payload === 'afk_on') DATA.st.afk = '1';
+        if (p.payload === 'afk_off') DATA.st.afk = '0';
+        if (p.payload.indexOf('fmt_') === 0) DATA.st.fmt = p.payload.slice(4);
+        applyToggles();
+        hideSync();
+        openBot(p.payload);
+      }
+      return;
+    }
+    if (e.target.closest('[data-sync-no]')) { hideSync(); toast('Отложено — настройка не применена'); return; }
+
     const cup = e.target.closest('[data-copy-username]');
     if (cup) { if (cup.dataset.copyUsername) { navigator.clipboard?.writeText('@' + cup.dataset.copyUsername); toast('Юзернейм скопирован'); } return; }
 
@@ -607,10 +648,18 @@ function bind(){
     const tr = e.target.closest('.toggle');
     if (tr) {
       const k = tr.dataset.toggle;
-      if (k === 'autoai') { DATA.st.ai = DATA.st.ai === '1' ? '0' : '1'; openBot(DATA.st.ai === '1' ? 'ai_on' : 'ai_off');
-        applyToggles(); toast(DATA.st.ai === '1' ? 'Автоответ включён в боте' : 'Автоответ выключен'); haptic(); return; }
-      if (k === 'afk') { DATA.st.afk = DATA.st.afk === '1' ? '0' : '1'; openBot(DATA.st.afk === '1' ? 'afk_on' : 'afk_off');
-        applyToggles(); toast(DATA.st.afk === '1' ? 'AFK включён' : 'AFK выключен'); haptic(); return; }
+      if (k === 'autoai') {
+        const nextAI = DATA.st.ai === '1' ? '0' : '1';
+        askSync(nextAI === '1' ? 'Включить ИИ-автоответ в боте?' : 'Выключить ИИ-автоответ в боте?',
+                nextAI === '1' ? 'ai_on' : 'ai_off');
+        return;
+      }
+      if (k === 'afk') {
+        const nextAFK = DATA.st.afk === '1' ? '0' : '1';
+        askSync(nextAFK === '1' ? 'Включить режим AFK в боте?' : 'Выключить режим AFK в боте?',
+                nextAFK === '1' ? 'afk_on' : 'afk_off');
+        return;
+      }
       state.cfg[k] = !state.cfg[k]; saveCfg(); applyToggles(); haptic(); beep(); return;
     }
 
@@ -621,15 +670,17 @@ function bind(){
     if (e.target.id === 'bizBtn') { if (tg) tg.close(); toast('В боте: /adm'); return; }
     if (e.target.id === 'personalBtn') { if (tg) tg.close(); toast('В боте: 🤖 Личный бот'); return; }
     if (e.target.id === 'autoSave') {
-      DATA.st.fmt = $('#autoFormat').value; DATA.st.pr = $('#autoPrompt').value;
-      openBot('fmt_' + DATA.st.fmt);
-      toast('Формат сохранён, инструкция — в боте'); haptic(); return;
+      DATA.st.pr = $('#autoPrompt').value;
+      askSync('Сохранить формат и инструкцию в боте?', 'fmt_' + $('#autoFormat').value);
+      return;
     }
   });
 
   $('#archSearch').addEventListener('input', e => { state.query = e.target.value; renderArchive(); });
   $('#cmdSearch').addEventListener('input', e => renderCommands(e.target.value));
-  $('#autoFormat').addEventListener('change', e => { DATA.st.fmt = e.target.value; openBot('fmt_' + e.target.value); });
+  $('#autoFormat').addEventListener('change', e => {
+    askSync('Сменить формат ответа в боте?', 'fmt_' + e.target.value);
+  });
 
   const cb = $('#cacheBtn');
   let hold = null;
