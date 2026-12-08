@@ -212,7 +212,7 @@ dp = Dispatcher()
 last_request: dict[int, float] = {}
 
 ADMIN_ID = 8513244807
-BOT_VERSION = "1.31.1"
+BOT_VERSION = "1.31.2"
 
 CHANNEL_USERNAME = (os.getenv("REQUIRED_CHANNEL") or "@Geto1p1p1p1p").strip()
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}"
@@ -1866,7 +1866,8 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [panel, InlineKeyboardButton(text="🪞 Зеркало", callback_data="menu_mirror")],
+            [panel],
+            [InlineKeyboardButton(text="🪞 Зеркало", callback_data="menu_mirror")],
             [InlineKeyboardButton(text="⌘ Команды", callback_data="menu_commands")],
             [InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL)],
         ]
@@ -1987,14 +1988,12 @@ async def main_menu_text(
         connected = stored_connected(user_id)
     status = "✅ Подключено" if connected else "⚪ Не подключён"
     return (
-        "👑 <b>Главное меню</b>\n\n"
-        "<i>A-Gamma</i>\n"
-        "<b>Нейросеть</b>\n"
-        "t.me/gamma_zyzabot\n\n"
-        "<blockquote>Профиль:\n"
-        "⚡ Подключений: <b>16 тыс+</b> пользователей\n"
-        f"🤖 Бизнес-бот: <b>{status}</b></blockquote>\n\n"
-        "Напиши сообщение или пришли фото задачи — отвечу по шагам."
+        "👑 <b>A-Gamma</b>\n"
+        "<i>нейросеть в Telegram</i>\n\n"
+        "<blockquote>"
+        "⚡ Подключений: <b>16 тыс+</b>\n"
+        f"🤖 Бизнес-бот: <b>{status}</b>"
+        "</blockquote>"
     )
 
 
@@ -2007,10 +2006,7 @@ PERSONAL_WAIT_SECONDS = 900
 def personal_intro_text() -> str:
     return (
         "🪞 <b>Зеркало</b>\n\n"
-        "Создай своего бота — копию A-Gamma — или подключи готового из @BotFather.\n\n"
-        "Нажми «Создать бота»: откроется окно Telegram, впиши имя "
-        "(юзернейм заканчивается на «bot») и нажми «Создать». "
-        "Telegram пришлёт токен, я подниму копию с тем же мозгом.\n\n"
+        "Создай своего бота-копию A-Gamma или подключи готового из @BotFather.\n\n"
         "Уже есть бот? Отправь в этот чат токен из @BotFather."
     )
 
