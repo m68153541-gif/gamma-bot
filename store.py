@@ -21,6 +21,12 @@ _lock = threading.Lock()
 _sqlite: sqlite3.Connection | None = None
 
 SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS settings (
+    user_id INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (user_id, key)
+)""",
     """CREATE TABLE IF NOT EXISTS personal_bots (
     user_id INTEGER PRIMARY KEY,
     token TEXT NOT NULL,
@@ -387,6 +393,47 @@ def mark_deleted(connection_id: str, chat_id: int, ids: list[int]) -> int:
         (connection_id, chat_id, *ids),
     )
     return len(ids)
+
+
+def set_setting(user_id: int, key: str, value: str) -> None:
+    _write(
+        "INSERT INTO settings (user_id, key, value) VALUES (?, ?, ?)"
+        " ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value",
+        (user_id, key, str(value)),
+    )
+
+
+def get_setting(user_id: int, key: str, default: str = "") -> str:
+    rows = _rows("SELECT value FROM settings WHERE user_id = ? AND key = ?", (user_id, key))
+    return str(rows[0]["value"]) if rows else default
+
+
+def settings_map(user_id: int) -> dict:
+    rows = _rows("SELECT key, value FROM settings WHERE user_id = ?", (user_id,))
+    return {r["key"]: r["value"] for r in rows}
+
+
+def panel_archive(cids: list[str], dialogs: int = 6, per_dialog: int = 8) -> list[dict]:
+    out = panel_dialogs(cids, dialogs)
+    for d in out:
+        rows = _rows(
+            "SELECT role, text, ts, deleted, edited, media FROM messages"
+            " WHERE connection_id IN (" + ",".join("?" * len(cids)) + ") AND chat_id = ?"
+            " ORDER BY id DESC LIMIT ?",
+            tuple(list(cids) + [d["i"], per_dialog]),
+        )
+        rows = list(reversed(rows))
+        d["m"] = [
+            {
+                "r": "me" if r.get("role") == "me" else "in",
+                "t": (r.get("text") or "")[:90],
+                "s": (r.get("ts") or "")[11:16],
+                "x": int(r.get("deleted") or 0),
+                "e": int(r.get("edited") or 0),
+            }
+            for r in rows
+        ]
+    return out
 
 
 def panel_counters(cids: list[str]) -> dict:

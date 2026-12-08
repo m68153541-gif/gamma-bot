@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import html
+import zlib
 import io
 import json
 import logging
@@ -15,7 +16,7 @@ from pathlib import Path
 from aiogram import Bot, BaseMiddleware, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ChatAction
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import (
     BufferedInputFile,
@@ -543,6 +544,7 @@ async def on_business_connection(connection: BusinessConnection) -> None:
                 panel_link(
                     connection.is_enabled,
                     list(owned_connections(connection.user.id)),
+                    connection.user.id,
                 )
             ),
         )
@@ -651,9 +653,66 @@ async def remember_business_message(message: Message) -> None:
     )
 
 
+AUTO_REPLY_LAST: dict[int, float] = {}
+AUTO_REPLY_MIN_GAP = 15
+
+
+async def maybe_auto_reply(message: Message) -> None:
+    cid = message.business_connection_id
+    if not cid or message.from_user is None:
+        return
+    known = known_connection(cid) or {}
+    owner = connection_owner(known)
+    if owner is None or message.from_user.id == owner:
+        return
+    text = (message.text or message.caption or "").strip()
+    if not text:
+        return
+    try:
+        st = store.settings_map(owner)
+    except Exception:
+        return
+    if st.get("autoai") != "1" and st.get("afk") != "1":
+        return
+    now = time.monotonic()
+    if now - AUTO_REPLY_LAST.get(message.chat.id, 0) < AUTO_REPLY_MIN_GAP:
+        return
+    AUTO_REPLY_LAST[message.chat.id] = now
+
+    fmt_hint = {
+        "short": "Ответь максимально коротко, одно-два предложения.",
+        "formal": "Ответь официально, без смайликов.",
+    }.get(st.get("format", "text"), "")
+    extra = " ".join(x for x in (module_instruction(owner), fmt_hint, st.get("prompt", "")) if x)
+    instruction = SYSTEM_PROMPT + ("\n" + extra if extra else "")
+
+    try:
+        reply = await asyncio.to_thread(
+            ask_model, [types.Part.from_text(text=text)], [], instruction
+        )
+    except Exception:
+        log.exception("Автоответ: модель недоступна")
+        return
+
+    reply = clean_reply(reply).strip()
+    if not reply:
+        return
+    try:
+        await message.bot.send_message(
+            chat_id=message.chat.id,
+            text=f"{reply}\n\n🤖 нейросеть",
+            business_connection_id=cid,
+            reply_to_message_id=message.message_id,
+        )
+        log.info("Автоответ отправлен в чат %s", message.chat.id)
+    except Exception:
+        log.exception("Автоответ: не удалось отправить")
+
+
 @dp.business_message()
 async def on_business_message(message: Message) -> None:
     await remember_business_message(message)
+    await maybe_auto_reply(message)
 
 
 @dp.edited_business_message()
@@ -1401,6 +1460,29 @@ async def answer(message: Message, parts: list, user_text: str) -> None:
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot/miniapp/").strip()
 
 
+MODULES: dict[str, tuple[str, str, str]] = {
+    "autoai": ("ИИ-ответчик", "Отвечай вместо меня коротко и по делу.", "/autoai on — включить, /autoai off — выключить"),
+    "sales": ("Продажи", "Мягко веди к сделке, без давления и воды.", "напиши @ник «текст» — отправлю от твоего лица"),
+    "support": ("Поддержка", "Отвечай вежливо, предлагай решение по шагам.", "/vopros — что умеет бот"),
+    "digest": ("Пересказ", "Сжимай переписку в 5 коротких пунктов.", "/promt <ник1> <ник2> — сводка по диалогу"),
+    "kin": ("Родство", "Определяй, кем приходятся участники переписки.", "/repley — разбор диалогов"),
+    "brief": ("Кратко", "Не больше двух предложений в ответе.", "/andir — спокойный режим"),
+    "strict": ("Строгий тон", "Официально, сухо, без смайликов.", "/dir — жёсткий режим"),
+    "humor": ("Юмор", "Лёгкая ирония, но смысл важнее шутки.", "просто напиши сообщение"),
+    "translate": ("Переводчик", "Переводи на язык собеседника.", "пришли текст — переведу"),
+    "remind": ("Напоминания", "Подсказывай, кому давно не отвечали.", "/users — кто есть в базе"),
+}
+
+
+def module_instruction(user_id: int) -> str:
+    try:
+        mid = store.get_setting(user_id, "module", "")
+    except Exception:
+        return ""
+    entry = MODULES.get(mid)
+    return f"Дополнительно: {entry[1]}" if entry else ""
+
+
 def media_kind(message: Message) -> str:
     if message.photo:
         return "photo"
@@ -1421,16 +1503,30 @@ def media_kind(message: Message) -> str:
     return ""
 
 
-def panel_link(connected: bool, cids: list[str]) -> str:
+def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
+    try:
+        st = store.settings_map(user_id)
+    except Exception:
+        st = {}
     payload = {
         "c": 1 if connected else 0,
         "s": store.panel_counters(cids),
-        "d": store.panel_dialogs(cids, 8),
+        "d": store.panel_archive(cids, 6, 8),
+        "st": {
+            "ai": st.get("autoai", "0"),
+            "afk": st.get("afk", "0"),
+            "fmt": st.get("format", "text"),
+            "pr": st.get("prompt", "")[:60],
+            "mod": st.get("module", ""),
+        },
+        "mods": [[k, v[0], v[1]] for k, v in MODULES.items()],
     }
     raw = base64.urlsafe_b64encode(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+        zlib.compress(
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(), 9
+        )
     ).decode().rstrip("=")
-    return f"{MINIAPP_URL}#p={raw}"
+    return f"{MINIAPP_URL}#z={raw}"
 
 
 def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
@@ -1672,6 +1768,59 @@ async def cmd_personal(message: Message) -> None:
     )
 
 
+@dp.message(CommandStart(deep_link=True))
+async def cmd_start_deep(message: Message, command: CommandObject) -> None:
+    if message.from_user is None:
+        return
+    uid = message.from_user.id
+    arg = (command.args or "").strip().lower()
+    note = ""
+    try:
+        if arg in {"ai_on", "ai_off"}:
+            store.set_setting(uid, "autoai", "1" if arg == "ai_on" else "0")
+            note = "🤖 ИИ-автоответ включён." if arg == "ai_on" else "🤖 ИИ-автоответ выключен."
+        elif arg in {"afk_on", "afk_off"}:
+            store.set_setting(uid, "afk", "1" if arg == "afk_on" else "0")
+            note = "🕐 Режим AFK включён." if arg == "afk_on" else "🕐 Режим AFK выключен."
+        elif arg.startswith("fmt_"):
+            value = arg[4:]
+            if value in {"text", "short", "formal"}:
+                store.set_setting(uid, "format", value)
+                note = f"✍️ Формат ответа: {value}."
+        elif arg.startswith("mod_"):
+            mid = arg[4:]
+            if mid in MODULES:
+                store.set_setting(uid, "module", mid)
+                note = f"🧩 Модуль «{MODULES[mid][0]}» применён."
+        elif arg == "mod_off":
+            store.set_setting(uid, "module", "")
+            note = "🧩 Модуль отключён."
+    except Exception:
+        log.exception("Не удалось применить настройку панели")
+
+    if note:
+        await message.answer(note)
+    await cmd_start(message)
+
+
+@dp.message(Command("autoai"))
+async def cmd_autoai(message: Message) -> None:
+    if message.from_user is None:
+        return
+    parts = ((message.text or "").split() + ["", ""])[1].lower()
+    value = "1" if parts in {"on", "вкл", "включить"} else "0" if parts in {"off", "выкл", "выключить"} else ""
+    uid = message.from_user.id
+    if value == "":
+        current = store.get_setting(uid, "autoai", "0")
+        await message.answer(
+            "🤖 ИИ-автоответ: " + ("включён" if current == "1" else "выключен") +
+            "\nВключить: /autoai on\nВыключить: /autoai off"
+        )
+        return
+    store.set_setting(uid, "autoai", value)
+    await message.answer("🤖 ИИ-автоответ включён." if value == "1" else "🤖 ИИ-автоответ выключен.")
+
+
 @dp.message(CommandStart())
 async def cmd_start(message: Message) -> None:
     if not await require_subscription(message):
@@ -1685,6 +1834,7 @@ async def cmd_start(message: Message) -> None:
             panel_link(
                 await business_menu_state(message.from_user.id, message.bot) == "✅ Подключено",
                 list(owned_connections(message.from_user.id)),
+                message.from_user.id,
             )
         ),
     )
