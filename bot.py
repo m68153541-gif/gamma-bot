@@ -510,12 +510,15 @@ async def on_business_connection(connection: BusinessConnection) -> None:
     }
     store.save_connection(connection.id, info)
     cache_connection(connection.id, info)
-    store.sync_identity(
-        connection.user.id,
-        connection.user.username or "",
-        connection.user.first_name or "",
-        connection.user.last_name or "",
-    )
+    try:
+        store.sync_identity(
+            connection.user.id,
+            connection.user.username or "",
+            connection.user.first_name or "",
+            connection.user.last_name or "",
+        )
+    except Exception:
+        log.exception("Не удалось обновить профиль владельца подключения")
     log.info(
         "Business-подключение %s: %s (@%s), активно=%s, чтение=%s, ответ=%s",
         connection.id,
@@ -558,12 +561,15 @@ async def refresh_connection(bot: Bot, cid: str) -> dict | None:
     }
     store.save_connection(cid, info)
     cache_connection(cid, info)
-    store.sync_identity(
-        connection.user.id,
-        connection.user.username or "",
-        connection.user.first_name or "",
-        connection.user.last_name or "",
-    )
+    try:
+        store.sync_identity(
+            connection.user.id,
+            connection.user.username or "",
+            connection.user.first_name or "",
+            connection.user.last_name or "",
+        )
+    except Exception:
+        log.exception("Не удалось обновить профиль владельца подключения")
     return info
 
 
@@ -656,6 +662,15 @@ def has_owner_access(user_id: int) -> bool:
     return user_id == ADMIN_ID or store.is_viewer(user_id)
 
 
+def owned_connections(user_id: int) -> dict[str, dict]:
+    try:
+        rows = store.connections()
+    except Exception as exc:
+        log.warning("Не удалось прочитать подключения: %s", type(exc).__name__)
+        return {}
+    return {cid: info for cid, info in rows.items() if connection_owner(info) == user_id}
+
+
 def connections_for(user_id: int) -> dict[str, dict]:
     if user_id == ADMIN_ID:
         return store.connections()
@@ -698,7 +713,7 @@ def shared_note(user_id: int) -> str:
 
 
 def business_status_text(user_id: int) -> str:
-    connections = connections_for(user_id)
+    connections = owned_connections(user_id)
     active = any(info.get("enabled") for info in connections.values())
 
     if active:
@@ -725,11 +740,35 @@ def business_status_text(user_id: int) -> str:
     )
 
 
+@dp.message(Command("biz"))
+async def cmd_biz(message: Message) -> None:
+    if message.from_user is None or not is_admin(message):
+        return
+    rows = store.connections()
+    if not rows:
+        await message.answer("В базе нет подключений.")
+        return
+    lines = [f"<b>Подключения в базе: {len(rows)}</b>"]
+    for cid, info in rows.items():
+        fresh = await refresh_connection(message.bot, cid)
+        actual = fresh if fresh is not None else info
+        owner = actual.get("user_id")
+        lines.append(
+            f"\n<code>{cid[:10]}…</code>\n"
+            f"владелец: <code>{owner}</code> @{actual.get('username') or '—'} ({html.escape(str(actual.get('name') or '—'))})\n"
+            f"Telegram: {'✅ включено' if actual.get('enabled') else '⚪ выключено'}"
+            f"{' (данные из базы, свежих нет)' if fresh is None else ''}\n"
+            f"читать: {actual.get('rights', {}).get('can_read_messages')}"
+            f", отвечать: {actual.get('can_reply')}"
+        )
+    await message.answer("".join(lines), parse_mode="HTML")
+
+
 @dp.message(Command("adm"))
 async def cmd_adm(message: Message) -> None:
     if message.from_user is None:
         return
-    for cid in list(connections_for(message.from_user.id)):
+    for cid in list(owned_connections(message.from_user.id)):
         await refresh_connection(message.bot, cid)
     await message.answer(
         business_status_text(message.from_user.id),
@@ -1372,11 +1411,7 @@ MENU_COMMANDS = (
 
 
 async def live_connection(user_id: int, bot_obj: Bot | None = None) -> tuple[str, dict] | None:
-    try:
-        candidates = list(connections_for(user_id).items())[:5]
-    except Exception as exc:
-        log.warning("Не удалось прочитать подключения: %s", type(exc).__name__)
-        return None
+    candidates = list(owned_connections(user_id).items())[:5]
     for cid, info in candidates:
         actual = info
         if bot_obj is not None:
