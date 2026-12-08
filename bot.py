@@ -57,9 +57,9 @@ ANALYSIS_MODELS = [
     if m.strip()
 ]
 
-ASK_DEADLINE_SECONDS = float(os.getenv("ASK_DEADLINE_SECONDS", "12"))
-ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "20"))
-MODEL_ROUNDS = int(os.getenv("MODEL_ROUNDS", "1"))
+ASK_DEADLINE_SECONDS = 5.0
+ANALYSIS_DEADLINE_SECONDS = 8.0
+MODEL_ROUNDS = 1
 
 COOLDOWN_SECONDS = int(os.getenv("COOLDOWN_SECONDS", "3"))
 PROMT_MESSAGES = 100
@@ -1584,7 +1584,7 @@ def ask_model(
                         config=types.GenerateContentConfig(
                             system_instruction=instruction,
                             temperature=0.3,
-                            max_output_tokens=900 if analysis else 600,
+                            max_output_tokens=400 if analysis else 300,
                         ),
                     )
                 except Exception as exc:
@@ -1867,8 +1867,8 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [panel],
-            [InlineKeyboardButton(text="🪞 Зеркало", callback_data="menu_mirror")],
-            [InlineKeyboardButton(text="⌘ Команды", callback_data="menu_commands")],
+            [InlineKeyboardButton(text="🪞 Зеркало", url="https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot")],
+            [InlineKeyboardButton(text="⚡ Команды", callback_data="menu_commands")],
             [InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL)],
         ]
     )
@@ -1934,7 +1934,8 @@ CONNECT_GUIDE = (
 
 OFFLINE_OK = {
     "/start", "/help", "/vopros", "/reset", "/adm", "/biz",
-    "/users", "/broadcast", "/tech",
+    "/users", "/broadcast", "/tech", "/dir", "/andir", "/aboutme", "/repley", "/promts",
+    "/autoai", "/spam", "/mute", "/unmute",
 }
 
 
@@ -1947,6 +1948,8 @@ async def needs_connection(message: Message) -> bool:
     if message.from_user is None:
         return False
     if stored_connected(message.from_user.id):
+        return False
+    if message.text and message.text.split()[0].lower() in OFFLINE_OK:
         return False
     await message.answer(CONNECT_GUIDE, parse_mode="HTML")
     return True
@@ -1993,7 +1996,29 @@ async def main_menu_text(
         "<blockquote>"
         "⚡ Подключений: <b>16 тыс+</b>\n"
         f"🤖 Бизнес-бот: <b>{status}</b>"
-        "</blockquote>"
+        "</blockquote>\n\n"
+        "🐸 Панелька — всё в одном месте\n"
+        "🪞 Зеркало — свой бот с тем же мозгом\n"
+        "⚡ Команды — список ниже\n"
+        "🆘 Помощь — @liarokii\n\n"
+        "<b>Команды (вводи /):</b>\n"
+        "/start — главное меню\n"
+        "/help — как пользоваться\n"
+        "/vopros — о боте\n"
+        "/dir — агрессивный режим\n"
+        "/andir — обычный режим\n"
+        "/reset — очистить контекст\n"
+        "/aboutme — что я знаю о тебе\n"
+        "/repley — диалоги и кто кем приходится\n"
+        "/promts — промты за звёзды\n"
+        "/adm — подключить Telegram Business\n"
+        "/autoai on/off — автоответы\n"
+        "/spam 5 текст — повторить\n"
+        "/mute — мут в бизнес-чате\n"
+        "/unmute — размут\n"
+        "/users — список (админ)\n"
+        "/broadcast текст — рассылка (админ)\n"
+        "/tech — состояние (админ)"
     )
 
 

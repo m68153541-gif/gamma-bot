@@ -434,7 +434,7 @@ def settings_map(user_id: int) -> dict:
     return {r["key"]: r["value"] for r in rows}
 
 
-def panel_archive(cids: list[str], dialogs: int = 6, per_dialog: int = 8) -> list[dict]:
+def panel_archive(cids: list[str], dialogs: int = 40, per_dialog: int = 200) -> list[dict]:
     out = panel_dialogs(cids, dialogs)
     for d in out:
         rows = _rows(
@@ -451,6 +451,7 @@ def panel_archive(cids: list[str], dialogs: int = 6, per_dialog: int = 8) -> lis
                 "s": (r.get("ts") or "")[11:16],
                 "x": int(r.get("deleted") or 0),
                 "e": int(r.get("edited") or 0),
+                "md": r.get("media") or "",
             }
             for r in rows
         ]
