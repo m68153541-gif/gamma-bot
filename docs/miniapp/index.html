@@ -404,6 +404,21 @@ function renderModules(filter='all'){
   }).join('');
 }
 
+function renderArchive(){
+  const st = window.__stats;
+  if (st && (st.d || st.m)) {
+    $('#archList').innerHTML = '<div class="card"><div class="row"><div class="ico">🗂</div>' +
+      '<div class="grow"><h3>В базе ' + st.d + ' диалог(ов)</h3><p>' + st.m +
+      ' сообщений сохранено. Тексты откройте в боте: /repley.</p></div></div></div>';
+    $('#archCount').textContent = st.d;
+    return;
+  }
+  $('#archList').innerHTML = '<div class="empty"><div class="big">🗂</div><h3>Архив пуст</h3>' +
+    '<p>Сообщения появляются, когда подключён Telegram Business. Подключите: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot.</p></div>';
+  $('#archCount').textContent = '0';
+}
+
+
 function readHash(){
   const m = (location.hash || '').match(/d=([A-Za-z0-9_-]+)/);
   if (!m) return null;
