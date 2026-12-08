@@ -404,10 +404,41 @@ function renderModules(filter='all'){
   }).join('');
 }
 
-function renderArchive(){
-  $('#archList').innerHTML = '<div class="empty"><div class="big">🗂</div><h3>Архив пуст</h3>' +
-    '<p>Сообщения появляются, когда подключён Telegram Business. Подключите: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot.</p></div>';
-  $('#archCount').textContent = '0';
+function readHash(){
+  const m = (location.hash || '').match(/d=([A-Za-z0-9_-]+)/);
+  if (!m) return null;
+  try {
+    const b = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b + '==='.slice((b.length + 3) % 4);
+    return JSON.parse(decodeURIComponent(escape(atob(pad))));
+  } catch(e) { return null; }
+}
+
+function applyHash(){
+  const d = readHash();
+  if (!d) return false;
+  const pill = $('#bizPill');
+  pill.textContent = d.c ? '✅ Подключён' : '⚪ Не подключён';
+  pill.style.background = d.c ? 'rgba(52,199,89,.18)' : '#22303f';
+  pill.style.color = d.c ? '#7ee6a1' : '#cfe2f5';
+  $('#bizState').textContent = d.c
+    ? 'Статус подтверждён ботом при открытии меню.'
+    : 'Не подключён. Как подключить — кнопка ниже или /adm в боте.';
+  const st = {c: d.c, d: d.d || 0, m: d.m || 0};
+  window.__stats = st;
+  const empty = $('#archList');
+  if (st.d || st.m) {
+    empty.innerHTML = '<div class="card"><div class="row"><div class="ico">🗂</div><div class="grow">' +
+      '<h3>В базе ' + st.d + ' диалог(ов)</h3><p>' + st.m + ' сообщений сохранено. Тексты откройте в боте: /repley.</p>' +
+      '</div></div></div>';
+    $('#archCount').textContent = st.d;
+  } else {
+    empty.innerHTML = '<div class="empty"><div class="big">🗂</div><h3>Архив пуст</h3>' +
+      '<p>' + (d.c ? 'Подключение активно, но сообщений ещё не было.' :
+        'Сообщения появляются, когда подключён Telegram Business. Подключите: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot.') + '</p></div>';
+    $('#archCount').textContent = '0';
+  }
+  return true;
 }
 
 function go(page){
@@ -510,7 +541,9 @@ function bind(){
 
 function boot(){
   store.state = load();
-  applyAccent(); applyToggles(); renderCommands(); renderModules('all'); renderArchive(); initUser(); bind(); go('archive');
+  applyAccent(); applyToggles(); renderCommands(); renderModules('all'); renderArchive(); initUser(); bind();
+  if (!applyHash()) { go('archive'); } else { go('archive'); }
+  window.addEventListener('hashchange', applyHash);
 
   if (tg && tg.CloudStorage) {
     try {

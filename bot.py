@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import html
 import io
 import json
@@ -538,7 +539,12 @@ async def on_business_connection(connection: BusinessConnection) -> None:
                 bot_obj=connection.bot,
             ),
             parse_mode="HTML",
-            reply_markup=MENU_KB,
+            reply_markup=menu_keyboard(
+                panel_link(
+                    connection.is_enabled,
+                    store.panel_stats(list(owned_connections(connection.user.id))),
+                )
+            ),
         )
     except Exception as exc:
         log.warning("Не удалось отправить меню после подключения: %s", type(exc).__name__)
@@ -1366,10 +1372,21 @@ async def answer(message: Message, parts: list, user_text: str) -> None:
 MINIAPP_URL = (os.getenv("MINIAPP_URL") or "https://m68153541-gif.github.io/gamma-bot/miniapp/").strip()
 
 
-def menu_keyboard() -> InlineKeyboardMarkup:
+def panel_link(connected: bool, stats: dict) -> str:
+    payload = {
+        "c": 1 if connected else 0,
+        "d": int(stats.get("chats", 0)),
+        "m": int(stats.get("messages", 0)),
+    }
+    raw = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
+    return f"{MINIAPP_URL}#d={raw}"
+
+
+def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
+    url = link or MINIAPP_URL
     panel = (
-        InlineKeyboardButton(text="🐸 Панелька", web_app=WebAppInfo(url=MINIAPP_URL))
-        if MINIAPP_URL.startswith("https://")
+        InlineKeyboardButton(text="🐸 Панелька", web_app=WebAppInfo(url=url))
+        if url.startswith("https://")
         else InlineKeyboardButton(text="🐸 Панелька", callback_data="menu_help")
     )
     return InlineKeyboardMarkup(
@@ -1613,7 +1630,12 @@ async def cmd_start(message: Message) -> None:
     await message.answer(
         await main_menu_text(message.from_user.id, bot_obj=message.bot),
         parse_mode="HTML",
-        reply_markup=MENU_KB,
+        reply_markup=menu_keyboard(
+            panel_link(
+                await business_menu_state(message.from_user.id, message.bot) == "✅ Подключено",
+                store.panel_stats(list(owned_connections(message.from_user.id))),
+            )
+        ),
     )
 
 

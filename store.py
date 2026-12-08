@@ -364,6 +364,19 @@ def drop_personal_bot(user_id: int) -> None:
     _write("DELETE FROM personal_bots WHERE user_id = ?", (user_id,))
 
 
+def panel_stats(cids: list[str]) -> dict:
+    if not cids:
+        return {"chats": 0, "messages": 0}
+    marks = ",".join("?" * len(cids))
+    parts = tuple(cids)
+    chats = _rows(f"SELECT COUNT(*) AS c FROM peers WHERE connection_id IN ({marks})", parts)
+    messages = _rows(f"SELECT COUNT(*) AS c FROM messages WHERE connection_id IN ({marks})", parts)
+    return {
+        "chats": int(chats[0]["c"]) if chats else 0,
+        "messages": int(messages[0]["c"]) if messages else 0,
+    }
+
+
 def username_of(user_id: int) -> str:
     rows = _rows("SELECT username FROM users WHERE user_id = ?", (user_id,))
     return (rows[0]["username"] or "") if rows else ""
