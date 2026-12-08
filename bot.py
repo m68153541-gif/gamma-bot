@@ -212,7 +212,7 @@ dp = Dispatcher()
 last_request: dict[int, float] = {}
 
 ADMIN_ID = 8513244807
-BOT_VERSION = "1.30.0"
+BOT_VERSION = "1.31.0"
 
 CHANNEL_USERNAME = (os.getenv("REQUIRED_CHANNEL") or "@Geto1p1p1p1p").strip()
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}"
@@ -534,21 +534,21 @@ async def on_business_connection(connection: BusinessConnection) -> None:
         connection.can_reply,
     )
 
+    cids = panel_cids(connection.user.id)
+    head = (
+        "🔌 <b>Аккаунт подключён</b>\n"
+        "Читаю бизнес-чаты, команды и архив открыты.\n\n"
+        if connection.is_enabled
+        else "⚪ <b>Подключение выключено</b>\n"
+        "Бизнес-чат больше не читаю, команды закрыты до нового подключения.\n\n"
+    )
     try:
         await connection.bot.send_message(
             chat_id=connection.user.id,
-            text=await main_menu_text(
-                connection.user.id,
-                connected=connection.is_enabled,
-                bot_obj=connection.bot,
-            ),
+            text=head + await main_menu_text(connection.user.id),
             parse_mode="HTML",
             reply_markup=menu_keyboard(
-                panel_link(
-                    connection.is_enabled,
-                    list(owned_connections(connection.user.id)),
-                    connection.user.id,
-                )
+                panel_link(panel_connected(cids), cids, connection.user.id)
             ),
         )
     except Exception as exc:
@@ -1736,13 +1736,25 @@ MODULES: dict[str, tuple[str, str, str, str]] = {
 }
 
 
-def module_instruction(user_id: int) -> str:
+def installed_modules(user_id: int) -> list[str]:
     try:
-        mid = store.get_setting(user_id, "module", "")
+        raw = store.get_setting(user_id, "modules", "") or store.get_setting(user_id, "module", "")
     except Exception:
+        return []
+    return [m for m in raw.split(",") if m in MODULES]
+
+
+def save_modules(user_id: int, mods: list[str]) -> None:
+    uniq = [m for m in MODULES if m in set(mods)]
+    store.set_setting(user_id, "modules", ",".join(uniq))
+    store.set_setting(user_id, "module", uniq[-1] if uniq else "")
+
+
+def module_instruction(user_id: int) -> str:
+    mods = installed_modules(user_id)
+    if not mods:
         return ""
-    entry = MODULES.get(mid)
-    return f"Дополнительно: {entry[1]}" if entry else ""
+    return "Дополнительно: " + " ".join(MODULES[m][1] for m in mods)
 
 
 def media_kind(message: Message) -> str:
@@ -1806,13 +1818,14 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
     payload = {
         "c": 1 if connected else 0,
         "s": store.panel_counters(cids),
-        "d": store.panel_archive(cids, 6, 12),
+        "d": store.panel_archive(cids, 40, 30),
         "st": {
             "ai": st.get("autoai", "0"),
             "afk": st.get("afk", "0"),
             "fmt": st.get("format", "text"),
             "pr": st.get("prompt", "")[:60],
             "mod": st.get("module", ""),
+            "mods": installed_modules(user_id),
         },
         "mods": [[k, v[0], v[1], v[3]] for k, v in MODULES.items()],
         "adm": 1 if user_id == ADMIN_ID else 0,
@@ -1832,7 +1845,7 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
 
     link = build(payload)
     # Telegram обрезает длинные web-app ссылки: если не влезаем — отдаём меньше истории.
-    for dialogs, per_dialog in ((6, 8), (5, 5), (4, 4)):
+    for dialogs, per_dialog in ((40, 30), (24, 20), (12, 12), (6, 6)):
         if len(link) <= 3500:
             break
         payload["d"] = store.panel_archive(cids, dialogs, per_dialog)
@@ -1840,20 +1853,29 @@ def panel_link(connected: bool, cids: list[str], user_id: int) -> str:
     return link
 
 
+SUPPORT_URL = "https://t.me/liarokii"
+MIRROR_URL = "https://t.me/newbot/gamma_zyzabot/agamma_mirror_bot"
+
+
 def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     url = link or MINIAPP_URL
     panel = (
         InlineKeyboardButton(text="🐸 Панелька", web_app=WebAppInfo(url=url))
         if url.startswith("https://")
-        else InlineKeyboardButton(text="🐸 Панелька", callback_data="menu_help")
+        else InlineKeyboardButton(text="🐸 Панелька", callback_data="about_bot")
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [panel, InlineKeyboardButton(text="🐸 Команды", callback_data="menu_cmds")],
+            [panel, InlineKeyboardButton(text="🪞 Зеркало", url=MIRROR_URL)],
             [
-                InlineKeyboardButton(text="🤖 Личный бот", callback_data="menu_personal"),
-                InlineKeyboardButton(text="🆘 Нужна помощь", callback_data="menu_support"),
+                InlineKeyboardButton(text="🔌 Подключить", callback_data="conn_help"),
+                InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
             ],
+            [
+                InlineKeyboardButton(text="🧠 Режим", callback_data="mode_toggle"),
+                InlineKeyboardButton(text="📖 Что умею", callback_data="about_bot"),
+            ],
+            [InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL)],
         ]
     )
 
@@ -1861,92 +1883,77 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
 MENU_KB = menu_keyboard()
 
 MENU_COMMANDS = (
-    "📋 <b>Команды</b>\n\n"
+    "📖 <b>Что я умею</b>\n\n"
     "<i>A-Gamma</i>\n"
     "<b>Нейросеть</b>\n"
     "t.me/gamma_zyzabot\n\n"
-    "<b>Общие</b>\n"
     "<blockquote>"
-    "«/start» — главное меню\n"
-    "«/help» — как пользоваться ботом\n"
-    "«/vopros» — рассказ о боте\n"
-    "«/aboutme» — что я о тебе знаю по переписке\n"
-    "«/repley» — диалоги аккаунта и кто кем приходится\n"
-    "«/reset» — очистить контекст разговора\n"
-    "«/dir» — агрессивный режим\n"
-    "«/andir» — вернуть спокойный режим\n"
-    "«/autoai on» — автоответ включить, «/autoai off» — выключить\n"
-    "«/promt» — ввести код промта\n"
-    "«/adm» — подключение Telegram Business\n"
-    "«/personal» — свой бот-копия\n"
+    "💬 Отвечаю на любой вопрос и держу контекст разговора\n"
+    "📸 Решаю задачи с фото: математика, физика, геометрия\n"
+    "🗂 Читаю переписки Telegram Business: архив, удалённые, медиа\n"
+    "🤖 Отвечаю за тебя, пока ты офлайн\n"
+    "🔇 Мучу и размучиваю собеседника в бизнес-чате\n"
+    "🧪 Промты: анализ тона, досье, пересказ, выгрузка диалога\n"
+    "🧩 Модули: продажи, поддержка, строгий тон, переводчик\n"
+    "🪞 Зеркало: свой бот с тем же мозгом"
     "</blockquote>\n\n"
-    "<b>Бизнес-чаты</b>\n"
-    "<blockquote>"
-    "«/mute» — замутить собеседника: его сообщения удаляются\n"
-    "«/unmute» — снять мут\n"
-    "«/spam 5 текст» — повторить сообщение (до 10 раз)"
-    "</blockquote>\n\n"
-    "<b>Админ</b>\n"
-    "<blockquote>"
-    "«/users» — список пользователей базы\n"
-    "«/broadcast» — рассылка по базе\n"
-    "«/tech» — техническое состояние\n"
-    "«/biz» — что видит Telegram по подключениям"
-    "</blockquote>\n\n"
-    "🧪 Промты — в панельке, вкладка «Промты»: 250 ⭐ за неделю, админу бесплатно."
+    "Команды я списком не показываю — они все в панельке, вкладка «Команды».\n"
+    "Там же промты, модули и настройки."
 )
 
 
 CONNECT_GUIDE = (
     "🔌 <b>Как подключить</b>\n"
     "<i>A-Gamma · Telegram Business</i>\n\n"
-    "Эти команды работают в бизнес-чатах: сначала подключи аккаунт, "
-    "чтобы бот видел переписки. Подключение чат-бота бесплатное.\n\n"
+    "Пока аккаунт не подключён, я просто отвечаю на вопросы. "
+    "Команды, архив и автоответы открываются после подключения — оно бесплатное, "
+    "Premium для этого не нужен.\n\n"
     "<b>Android</b>\n"
     "<blockquote>"
-    "1. Open Telegram and update it to the latest version (Play Store).\n"
-    "2. Open Settings → Telegram Business. On some builds it is Settings → Business.\n"
-    "3. Tap Chatbots → Add a chatbot.\n"
-    "4. Type @gamma_zyzabot in the search field and open it.\n"
-    "5. Tap Connect and allow the permissions:\n"
-    "   • Read messages — the bot answers and keeps your archive;\n"
-    "   • Send messages — the bot replies on your behalf;\n"
-    "   • Delete messages — needed for /mute to remove messages;\n"
-    "   • Manage chats — optional, used for auto-replies.\n"
-    "6. Turn the toggle ON next to the bot and come back here.\n"
-    "7. Send /start: the menu shows \u00ab✅ Подключено\u00bb.\n"
-    "No Business section? Update Telegram, then open Settings → Privacy and Security "
-    "and check that the business features are not disabled by a beta build."
+    "1. Обнови Telegram до последней версии в Play Маркете.\n"
+    "2. Открой Настройки → Telegram Business. В некоторых сборках: Настройки → Бизнес.\n"
+    "3. Нажми «Чат-боты» → «Добавить чат-бота».\n"
+    "4. В строке поиска введи @gamma_zyzabot и открой его.\n"
+    "5. Нажми «Подключить» и разреши права:\n"
+    "   • Чтение сообщений — чтобы я отвечал и вёл архив;\n"
+    "   • Отправка сообщений — чтобы отвечать от твоего имени;\n"
+    "   • Удаление сообщений — для команды /mute;\n"
+    "   • Управление чатами — по желанию, для автоответов.\n"
+    "6. Включи переключатель рядом с ботом и вернись сюда.\n"
+    "7. Отправь /start — в меню появится «Подключён».\n"
+    "Если раздела «Бизнес» нет: обнови Telegram и проверь, "
+    "что стоит официальная версия из Play Маркета, а не бета."
     "</blockquote>\n\n"
     "<b>iOS</b>\n"
     "<blockquote>"
-    "1. Open Telegram and update it to the latest version (App Store).\n"
-    "2. Open Settings → Business.\n"
-    "3. Tap Chatbots → Add a chatbot.\n"
-    "4. Enter @gamma_zyzabot and open it.\n"
-    "5. Tap Connect and allow: Read messages, Send messages, Delete messages. "
-    "Manage chats is optional.\n"
-    "6. Turn the toggle ON and return to the bot.\n"
-    "7. Send /start — the menu will show \u00ab✅ Подключено\u00bb."
+    "1. Обнови Telegram до последней версии в App Store.\n"
+    "2. Открой Настройки → Бизнес.\n"
+    "3. Нажми «Чат-боты» → «Добавить чат-бота».\n"
+    "4. Введи @gamma_zyzabot и открой его.\n"
+    "5. Нажми «Подключить» и разреши: чтение сообщений, отправка сообщений, "
+    "удаление сообщений. Управление чатами — по желанию.\n"
+    "6. Включи переключатель и вернись в бота.\n"
+    "7. Отправь /start — статус сменится на «Подключён»."
     "</blockquote>\n\n"
-    "После подключения: /adm — статус, /biz — что видит Telegram. "
-    "Обычные вопросы работают и без подключения."
+    "После подключения команды открываются сразу, без повторных запросов."
 )
 
 OFFLINE_OK = {
-    "/start", "/help", "/vopros", "/reset", "/adm", "/personal", "/promts",
-    "/autoai", "/dir", "/andir", "/biz", "/users", "/broadcast", "/tech",
+    "/start", "/help", "/vopros", "/reset", "/adm", "/biz",
+    "/users", "/broadcast", "/tech",
 }
+
+
+def stored_connected(user_id: int) -> bool:
+    """Быстрая проверка по базе: подключение включено, без запросов к Telegram."""
+    return panel_connected(panel_cids(user_id))
 
 
 async def needs_connection(message: Message) -> bool:
     if message.from_user is None:
         return False
-    try:
-        if await live_connection(message.from_user.id, message.bot) is not None:
-            return False
-    except Exception:
-        log.info("Проверка подключения перед командой не удалась")
+    if stored_connected(message.from_user.id):
+        return False
     await message.answer(CONNECT_GUIDE, parse_mode="HTML")
     return True
 
@@ -1975,9 +1982,7 @@ async def live_connection(user_id: int, bot_obj: Bot | None = None) -> tuple[str
 
 
 async def business_menu_state(user_id: int, bot_obj: Bot | None = None) -> str:
-    if await live_connection(user_id, bot_obj) is None:
-        return "⚪ Не подключён"
-    return "✅ Подключено"
+    return "✅ Подключено" if stored_connected(user_id) else "⚪ Не подключён"
 
 
 async def main_menu_text(
@@ -1986,9 +1991,8 @@ async def main_menu_text(
     bot_obj: Bot | None = None,
 ) -> str:
     if connected is None:
-        status = await business_menu_state(user_id, bot_obj)
-    else:
-        status = "✅ Подключено" if connected else "⚪ Не подключён"
+        connected = stored_connected(user_id)
+    status = "✅ Подключено" if connected else "⚪ Не подключён"
     return (
         "👑 <b>Главное меню</b>\n\n"
         "<i>A-Gamma</i>\n"
@@ -2009,14 +2013,12 @@ PERSONAL_WAIT_SECONDS = 900
 
 def personal_intro_text() -> str:
     return (
-        "🤖 <b>Личный бот</b>\n\n"
-        "Telegram не позволяет программе завести нового бота — это делает только @BotFather. "
-        "Схема простая: вы создаёте бота у BotFather, я подключаю его к вашему аккаунту, "
-        "и он работает как копия A-Gamma — то же меню, та же модель, но бот ваш.\n\n"
-        "<blockquote>«/newbot» — в @BotFather\n"
-        "имя — любое, например «Мой A-Gamma»\n"
-        "юзернейм — обязательно оканчивается на «bot»</blockquote>\n\n"
-        "Пришлите сюда токен из BotFather — проверю и запущу."
+        "🪞 <b>Зеркало</b>\n\n"
+        "Это твой собственный бот-копия A-Gamma: тот же мозг, твоё имя и юзернейм.\n\n"
+        "Нажми кнопку ниже — откроется окно Telegram «Создание бота»: "
+        "впиши имя, юзернейм должен заканчиваться на «bot», нажми «Создать». "
+        "Дальше Telegram сам пришлёт токен, а я подниму копию.\n\n"
+        "Если окно не открылось — пришли токен сюда вручную."
     )
 
 
@@ -2123,6 +2125,62 @@ async def start_personal_clone(owner_id: int, token: str) -> bool:
     return True
 
 
+@dp.callback_query(F.data == "conn_help")
+async def on_conn_help(callback: CallbackQuery) -> None:
+    if callback.message is not None:
+        await callback.message.answer(CONNECT_GUIDE, parse_mode="HTML")
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "conn_status")
+async def on_conn_status(callback: CallbackQuery) -> None:
+    if callback.message is None or callback.from_user is None:
+        await callback.answer()
+        return
+    uid = callback.from_user.id
+    cids = panel_cids(uid)
+    rows = store.connections()
+    lines = ["📡 <b>Статус подключения</b>", ""]
+    if not cids:
+        lines.append("⚪ Не подключён — аккаунт Telegram Business не привязан.")
+        lines.append("")
+        lines.append("Нажми «🔌 Подключить», чтобы открыть инструкцию.")
+    for cid in cids:
+        info = rows.get(cid) or {}
+        state = "✅ включено" if info.get("enabled") else "⚪ выключено"
+        user = info.get("username") or info.get("name") or "аккаунт"
+        rights = info.get("rights") or {}
+        allowed = [k for k, v in rights.items() if v and k.startswith("can_")]
+        lines.append(f"· @{user} — {state}")
+        lines.append(f"  прав: {len(allowed)}")
+    await callback.message.answer("\n".join(lines), parse_mode="HTML")
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "mode_toggle")
+async def on_mode_toggle(callback: CallbackQuery) -> None:
+    if callback.message is None or callback.from_user is None:
+        await callback.answer()
+        return
+    uid = callback.from_user.id
+    current = store.get_mode(uid)
+    new_mode = "normal" if current == "aggro" else "aggro"
+    store.set_mode(uid, new_mode)
+    store.clear_context(uid)
+    await callback.message.answer(
+        "😌 Обычный режим включён." if new_mode == "normal"
+        else "😈 Агрессивный режим включён. Вернуть обычный — кнопка «Режим»."
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "about_bot")
+async def on_about_bot(callback: CallbackQuery) -> None:
+    if callback.message is not None:
+        await callback.message.answer(MENU_COMMANDS, parse_mode="HTML")
+    await callback.answer()
+
+
 @dp.callback_query(F.data == "menu_personal")
 async def on_menu_personal(callback: CallbackQuery) -> None:
     if callback.message is not None and callback.from_user is not None:
@@ -2142,6 +2200,9 @@ async def cmd_personal(message: Message) -> None:
     await message.answer(
         personal_intro_text() + "\n\n" + personal_status_text(message.from_user.id),
         parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="🪞 Создать бота", url=MIRROR_URL)
+        ]]),
     )
 
 
@@ -2152,6 +2213,38 @@ async def cmd_start_deep(message: Message, command: CommandObject) -> None:
     uid = message.from_user.id
     arg = (command.args or "").strip().lower()
     note = ""
+
+    if uid == ADMIN_ID and arg.startswith("bcast") and len(arg) > 5:
+        try:
+            blob = arg[5:]
+            blob += "=" * (-len(blob) % 4)
+            text = base64.urlsafe_b64decode(blob).decode("utf-8", "replace").strip()
+        except Exception:
+            text = ""
+        if not text:
+            await message.answer("Пустая рассылка.")
+            return
+        ok, failed = await broadcast(message.bot, text)
+        await message.answer(f"📣 Отправлено: {ok}. Не дошло: {failed}.")
+        return
+
+    if arg == "connect":
+        await message.answer(
+            CONNECT_GUIDE, parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="📡 Проверить статус", callback_data="conn_status")
+            ]]),
+        )
+        return
+
+    if arg == "mirror":
+        await message.answer(
+            personal_intro_text(), parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="🪞 Создать бота", url=MIRROR_URL)
+            ]]),
+        )
+        return
 
     if arg.startswith("buy_") and len(arg) > 4:
         key = arg[4:]
@@ -2179,14 +2272,23 @@ async def cmd_start_deep(message: Message, command: CommandObject) -> None:
             if value in {"text", "short", "formal"}:
                 store.set_setting(uid, "format", value)
                 note = f"✍️ Формат ответа: {value}."
+        elif arg.startswith("moff_"):
+            mid = arg[5:]
+            if mid in MODULES:
+                mods = [m for m in installed_modules(uid) if m != mid]
+                save_modules(uid, mods)
+                note = f"🧩 Модуль «{MODULES[mid][0]}» удалён."
         elif arg.startswith("mod_"):
             mid = arg[4:]
             if mid in MODULES:
-                store.set_setting(uid, "module", mid)
-                note = f"🧩 Модуль «{MODULES[mid][0]}» применён."
+                mods = installed_modules(uid)
+                if mid not in mods:
+                    mods.append(mid)
+                save_modules(uid, mods)
+                note = f"🧩 Модуль «{MODULES[mid][0]}» установлен и работает."
         elif arg == "mod_off":
-            store.set_setting(uid, "module", "")
-            note = "🧩 Модуль отключён."
+            save_modules(uid, [])
+            note = "🧩 Все модули отключены."
     except Exception:
         log.exception("Не удалось применить настройку панели")
 
@@ -2222,7 +2324,7 @@ async def cmd_start(message: Message) -> None:
     uid = message.from_user.id
     cids = panel_cids(uid)
     await message.answer(
-        await main_menu_text(uid, bot_obj=message.bot),
+        await main_menu_text(uid),
         parse_mode="HTML",
         reply_markup=menu_keyboard(panel_link(panel_connected(cids), cids, uid)),
     )

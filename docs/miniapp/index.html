@@ -22,22 +22,27 @@
   @keyframes fall{0%{transform:translateY(-12px) translateX(0) rotate(0)}100%{transform:translateY(105vh) translateX(16px) rotate(200deg)}}
   .wrap{padding:12px 12px 6px;max-width:720px;margin:0 auto;position:relative;z-index:2}
 
-  .head{display:flex;align-items:center;gap:12px;margin:2px 2px 14px}
+  .head{display:flex;align-items:center;gap:12px;margin:2px 2px 6px}
   .caps{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#6f7d8d}
-  .head h1{margin:3px 0 0;font-size:26px;font-weight:700;letter-spacing:-.6px}
+  .head h1{margin:3px 0 0;font-size:25px;font-weight:700;letter-spacing:-.6px}
+  .connline{font-size:12px;color:#7d8b9c;margin:0 4px 12px}
   .acts{margin-left:auto;display:flex;gap:8px}
   .circ{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card2);
-    color:#bccbdb;font-size:16px;display:grid;place-items:center;cursor:pointer;transition:.15s}
+    color:#bccbdb;font-size:16px;display:grid;place-items:center;cursor:pointer}
   .circ:active{transform:scale(.94)}
 
   .user{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
-    border-radius:16px;padding:11px 12px;margin-bottom:16px}
+    border-radius:16px;padding:11px 12px;margin-bottom:14px}
   .ava{width:40px;height:40px;border-radius:50%;background:#222a35;display:grid;place-items:center;
     font-weight:700;color:var(--accent);font-size:15px;overflow:hidden;flex:0 0 auto}
-  .ava img,.dlg .av img,.mav img{width:100%;height:100%;object-fit:cover;display:block}
+  .ava img{width:100%;height:100%;object-fit:cover;display:block}
   .who{font-size:15px;font-weight:600;line-height:1.15}
   .sid{font-size:12px;color:var(--dim);margin-top:3px;display:flex;align-items:center;gap:8px}
   .copy{border:none;background:none;color:var(--accent);font-size:12px;padding:0;cursor:pointer}
+
+  .av{width:42px;height:42px;border-radius:50%;background:#222a35;display:grid;place-items:center;
+    font-weight:700;color:var(--accent);font-size:15px;overflow:hidden;flex:0 0 auto}
+  .av img,.mav img{width:100%;height:100%;object-fit:cover;display:block}
 
   .sec{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#78869a;
     margin:18px 4px 9px;display:flex;align-items:center;gap:8px;position:relative}
@@ -50,7 +55,7 @@
   .chips{display:flex;gap:7px;overflow-x:auto;padding:1px 2px 12px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{white-space:nowrap;border:1px solid var(--line);background:var(--card2);color:#b7c5d4;
-    border-radius:10px;padding:8px 14px;font-size:13.5px;cursor:pointer;font-family:inherit;transition:.15s}
+    border-radius:10px;padding:8px 14px;font-size:13.5px;cursor:pointer;font-family:inherit}
   .chip.on{background:#222c39;border-color:#3f5568;color:#e9f2fb;font-weight:600}
   .subchips{display:flex;gap:6px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none}
   .subchips::-webkit-scrollbar{display:none}
@@ -73,10 +78,9 @@
     font-size:15px;flex:0 0 auto;overflow:hidden}
 
   .dlg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 11px;margin-bottom:8px;
-    display:flex;gap:11px;align-items:center;cursor:pointer;transition:.12s}
+    display:flex;gap:11px;align-items:center;cursor:pointer}
   .dlg:active{background:#1d232c}
-  .dlg .av{width:42px;height:42px;border-radius:50%;background:#222a35;display:grid;place-items:center;
-    font-weight:700;color:var(--accent);font-size:15px;flex:0 0 auto;overflow:hidden}
+  .dlg .av{width:42px;height:42px}
   .dlg .nm{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .dlg .pv{font-size:12.5px;color:var(--dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dlg .tm{font-size:11px;color:#69768a;margin-left:auto;align-self:flex-start;flex:0 0 auto}
@@ -92,9 +96,10 @@
   .empty h3{margin:0 0 8px;font-size:16.5px}
   .empty p{margin:0;color:var(--dim);font-size:13px;line-height:1.55}
 
-  .chathead{position:sticky;top:0;z-index:5;background:rgba(17,20,25,.94);backdrop-filter:blur(14px);
+  .chathead{position:sticky;top:0;z-index:5;background:rgba(17,20,25,.96);backdrop-filter:blur(14px);
     border:1px solid var(--line);border-radius:16px;padding:9px 11px;display:flex;align-items:center;
     gap:10px;margin-bottom:12px}
+  .chathead .av{width:36px;height:36px;font-size:13px}
   .msg{display:flex;gap:8px;margin-bottom:8px;align-items:flex-end}
   .msg .mav{width:26px;height:26px;border-radius:50%;background:#222a35;display:grid;place-items:center;
     font-size:11px;font-weight:700;color:var(--accent);flex:0 0 auto;overflow:hidden}
@@ -111,7 +116,6 @@
     display:flex;gap:10px;align-items:flex-start}
   .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#bcd9f3;background:#222a35;
     border:1px solid var(--line);border-radius:7px;padding:4px 8px;white-space:nowrap;flex:0 0 auto}
-  .code.long{white-space:normal;word-break:break-all;font-size:11px;line-height:1.4}
   .cmd .t{font-size:14.5px;font-weight:600;line-height:1.25}
   .cmd .d{font-size:12.5px;color:var(--dim);margin-top:3px;line-height:1.45}
   .cmd .cp{margin-left:auto;background:none;border:none;color:#7d8b9c;font-size:15px;cursor:pointer;padding:2px 4px}
@@ -128,7 +132,7 @@
   .sw.on::after{left:23px;background:#101419}
 
   .btn{border:none;border-radius:11px;padding:11px 15px;font-size:14px;font-weight:600;cursor:pointer;
-    background:#26313e;color:#e6eff8;border:1px solid #38495b;font-family:inherit;width:100%;transition:.14s}
+    background:#26313e;color:#e6eff8;border:1px solid #38495b;font-family:inherit;width:100%}
   .btn:active{transform:scale(.985)}
   .btn.primary{background:#2f4a63;border-color:#3f6584;color:#eaf4ff}
   .btn.ghost{background:transparent;border:1px solid var(--line);color:#b9c8d8}
@@ -136,37 +140,33 @@
   .btn.small{width:auto;padding:8px 13px;font-size:13px}
   .btnrow{display:flex;gap:8px;margin-top:11px}
   .btnrow .btn{flex:1}
-  .btn[disabled]{opacity:.5;pointer-events:none}
 
   .bar{height:7px;border-radius:999px;background:#222a35;overflow:hidden;margin-top:10px}
   .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .18s linear}
-  .dots{display:flex;gap:10px;padding:4px 2px;flex-wrap:wrap}
-  .dot{width:26px;height:26px;border-radius:8px;border:2px solid transparent;cursor:pointer}
-  .dot.on{border-color:#c9dcec}
 
   select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);
     border-radius:10px;padding:11px;font-size:14px;font-family:inherit;resize:vertical}
 
-  .prompt{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:9px}
-  .prompt .pt{display:flex;align-items:flex-start;gap:10px}
-  .prompt h3{margin:0;font-size:15px;font-weight:600}
-  .prompt .pd{font-size:12.5px;color:var(--dim);line-height:1.5;margin-top:4px}
-  .prompt .price{margin-left:auto;font-size:12px;color:var(--warm);font-weight:700;white-space:nowrap;
-    border:1px solid rgba(217,168,108,.32);border-radius:8px;padding:4px 8px;background:rgba(217,168,108,.08)}
-  .prompt .price.free{color:#9fd7b6;border-color:rgba(159,215,182,.3);background:rgba(159,215,182,.07)}
-  .prompt .how{margin-top:11px;padding-top:11px;border-top:1px solid var(--line);
-    font-size:12.5px;color:#a9b7c6;line-height:1.55}
-  .prompt .how b{color:#dbe7f3;font-weight:600}
-  .prompt .codebox{margin-top:9px;display:flex;align-items:center;gap:8px}
-  .prompt .codebox .code{flex:1;white-space:normal;word-break:break-all;font-size:11.5px}
-  .prompt .days{font-size:11.5px;color:#8ba6bd;margin-top:6px}
+  .prompt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px}
+  .prompt .prow{display:flex;align-items:center;gap:10px}
+  .prompt h3{margin:0;font-size:14.5px;font-weight:600}
+  .prompt .pd{font-size:12px;color:var(--dim);line-height:1.4;margin-top:2px}
+  .prompt .price{font-size:11.5px;color:var(--warm);font-weight:700;white-space:nowrap;
+    border:1px solid rgba(217,168,108,.3);border-radius:7px;padding:3px 7px;background:rgba(217,168,108,.07)}
+  .prompt .price.free{color:#9fd7b6;border-color:rgba(159,215,182,.28);background:rgba(159,215,182,.06)}
+  .prompt .btn{margin-top:9px;padding:9px 12px;font-size:13.5px}
+  .prompt .days{font-size:11px;color:#8ba6bd;margin-top:5px}
+  .detail .how{font-size:12.5px;color:#a9b7c6;line-height:1.6;margin-top:10px}
+  .detail .how b{color:#dbe7f3}
+  .codebox{margin-top:9px;display:flex;align-items:center;gap:8px}
+  .codebox .code{flex:1;white-space:normal;word-break:break-all;font-size:11px;line-height:1.4}
 
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,18,23,.97);
     backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;
     padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
-  .tab{flex:0 0 auto;min-width:64px;text-align:center;color:#677486;font-size:10px;padding:3px 4px;
-    cursor:pointer;border:none;background:none;font-family:inherit;transition:.15s}
+  .tab{flex:0 0 auto;min-width:68px;text-align:center;color:#677486;font-size:10px;padding:3px 4px;
+    cursor:pointer;border:none;background:none;font-family:inherit}
   .tab .g{display:block;font-size:18px;line-height:1.2;margin-bottom:3px;opacity:.7}
   .tab.on{color:var(--accent)}
   .tab.on .g{opacity:1}
@@ -176,9 +176,12 @@
     pointer-events:none;z-index:40;border:1px solid #35495e;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .hide{display:none}
-  .pill{font-size:11px;padding:4px 9px;border-radius:8px;background:#222a35;color:#c2d2e2;flex:0 0 auto;
-    border:1px solid var(--line)}
   .hint{font-size:11.5px;color:#75839a;margin-top:8px;text-align:center;line-height:1.5}
+
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(8,10,13,.72);display:flex;
+    align-items:center;justify-content:center;padding:18px}
+  .modal .sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;max-width:420px}
+  .modal h3{margin:0 0 10px;font-size:16px}
 
   body.compact .card,body.compact .prompt{padding:10px 11px;border-radius:12px}
   body.compact .dlg{padding:7px 9px;margin-bottom:6px}
@@ -189,12 +192,13 @@
 <div class="snowfall" id="snowfall"></div>
 <div class="wrap">
   <div class="head">
-    <div><div class="caps" id="caps">A-Gamma</div><h1 id="title">Архив</h1></div>
+    <div><div class="caps">A-Gamma</div><h1 id="title">Архив</h1></div>
     <div class="acts">
       <button class="circ" id="btnRefresh" title="Обновить">⟳</button>
       <button class="circ" id="btnClose" title="Закрыть">✕</button>
     </div>
   </div>
+  <div class="connline" id="bizPill">Не подключён</div>
 
   <div class="user">
     <div class="ava" id="ava">A</div>
@@ -202,7 +206,6 @@
       <div class="who" id="userName">Пользователь</div>
       <div class="sid">ID: <span id="userId">—</span><button class="copy" id="copyId">Копировать</button></div>
     </div>
-    <span class="pill" id="bizPill">⚪ Не подключён</span>
   </div>
 
   <section data-page="archive">
@@ -235,6 +238,8 @@
       <button class="chip on" data-mfilter="all">Каталог</button>
       <button class="chip" data-mfilter="on">Установленные</button>
     </div>
+    <div class="hint" style="text-align:left;margin:0 2px 10px">Пока модуль не установлен, бот не знает его команду.
+      Установка сразу включает модуль в боте.</div>
     <div id="modList"></div>
     <div id="modDetail"></div>
   </section>
@@ -242,25 +247,11 @@
   <section data-page="prompts" class="hide">
     <div class="sec"><span class="stitle" data-snow>Промты</span> <span class="cnt" id="prCount">0</span></div>
     <div class="card" style="background:var(--card2)">
-      <p style="font-size:12.5px;line-height:1.6">
-        Один промт — <b style="color:var(--warm)">250 ⭐</b> на 7 дней. После оплаты бот
-        один раз пришлёт код доступа: сохраните его. Ввести код — командой <b>/promt</b>.
-        Через неделю код перестаёт работать, промт покупается заново.
-        Администратору — бесплатно.
-      </p>
+      <p style="font-size:12.5px;line-height:1.55">250 ⭐ за промт на 7 дней. Бот присылает код один раз.
+        Ввод — командой <b>/promt</b>. Админу бесплатно.</p>
     </div>
     <div id="prList"></div>
     <div id="prDetail"></div>
-  </section>
-
-  <section data-page="gifts" class="hide">
-    <div class="sec"><span class="stitle" data-snow>Подарки</span></div>
-    <div class="empty">
-      <div class="big">🎁</div>
-      <h3>Подарки будут в следующих версиях</h3>
-      <p>Здесь появятся подарки за звёзды: открытки, стикерпаки и подписки в подарок.
-         Пока их нет — но вкладка уже стоит на своём месте.</p>
-    </div>
   </section>
 
   <section data-page="settings" class="hide">
@@ -272,6 +263,17 @@
         <div class="tx"><b>Звуки</b><span>Тихий щелчок</span></div><div class="sw" data-sw="sound"></div></div>
       <div class="toggle" data-toggle="compact"><div class="ico">💬</div>
         <div class="tx"><b>Компактный вид</b><span>Плотнее списки</span></div><div class="sw" data-sw="compact"></div></div>
+    </div>
+
+    <div class="sec"><span class="stitle" data-snow>Подключение</span></div>
+    <div class="card">
+      <p id="bizState" style="margin-bottom:10px">Проверьте статус в боте: /biz</p>
+      <button class="btn ghost" id="bizBtn">Как подключить</button>
+    </div>
+    <div class="card">
+      <div class="row"><div class="grow"><h3>Зеркало</h3>
+        <p id="personalState">Свой бот-копия: создаётся в окне Telegram.</p></div></div>
+      <button class="btn ghost" id="personalBtn" style="margin-top:11px">Создать зеркало</button>
     </div>
 
     <div class="sec"><span class="stitle" data-snow>ИИ-автоответчик</span></div>
@@ -288,33 +290,34 @@
         <b style="font-size:13.5px;display:block;margin-top:13px">Что отвечать</b>
         <textarea id="autoPrompt" rows="3" placeholder="Например: я на встрече, вернусь после 18:00" style="margin-top:8px"></textarea>
       </div>
-      <div class="hint">Переключатели только показывают состояние. Включить в боте:
-        <b>/autoai on</b>, выключить — <b>/autoai off</b>.</div>
+      <div class="hint">Включается в боте: <b>/autoai on</b>, выключается <b>/autoai off</b>.</div>
       <div class="btnrow">
         <button class="btn ghost" data-copy="/autoai on">Скопировать «включить»</button>
         <button class="btn ghost" data-copy="/autoai off">«выключить»</button>
       </div>
     </div>
 
-    <div class="sec"><span class="stitle" data-snow>Подключения</span></div>
-    <div class="card"><div class="row"><div class="grow"><h3>Telegram Business</h3>
-      <p id="bizState">Проверьте статус в боте: /biz</p></div></div>
-      <button class="btn ghost" id="bizBtn" style="margin-top:12px">Как подключить</button></div>
-    <div class="card"><div class="row"><div class="grow"><h3>Личный бот</h3>
-      <p id="personalState">Ещё не подключён.</p></div></div>
-      <button class="btn" id="personalBtn" style="margin-top:12px">Подключить бота</button></div>
+    <div id="adminBlock" class="hide">
+      <div class="sec"><span class="stitle" data-snow>Админ</span></div>
+      <div class="card">
+        <h3>Рассылка</h3>
+        <p style="margin-bottom:10px">Сообщение всем, у кого есть чат с ботом. Отправляется от лица бота.</p>
+        <button class="btn primary" id="bcastBtn">Отправить</button>
+      </div>
+    </div>
   </section>
 
   <section data-page="commands" class="hide">
     <div class="sec"><span class="stitle" data-snow>Команды</span> <span class="cnt" id="cmdCount">0</span></div>
     <div class="subchips" id="cmdChips">
       <button class="subchip on" data-cfilter="gen">Общие</button>
+      <button class="subchip" data-cfilter="spy">Слежка</button>
       <button class="subchip" data-cfilter="adm">Админские</button>
-      <button class="subchip" data-cfilter="hid">Скрытые</button>
       <button class="subchip" data-cfilter="all">Все</button>
     </div>
     <div class="search">🔍<input id="cmdSearch" placeholder="Поиск по команде"></div>
     <div id="cmdList"></div>
+    <div class="hint">Остальные команды — в панели: промты, модули и настройки.</div>
   </section>
 </div>
 
@@ -324,10 +327,20 @@
   <button class="tab" data-go="burn"><span class="g">🔥</span>Сгорающее</button>
   <button class="tab" data-go="modules"><span class="g">🧩</span>Модули</button>
   <button class="tab" data-go="prompts"><span class="g">🧪</span>Промты</button>
-  <button class="tab" data-go="gifts"><span class="g">🎁</span>Подарки</button>
   <button class="tab" data-go="settings"><span class="g">⚙️</span>Настройки</button>
   <button class="tab" data-go="commands"><span class="g">⌘</span>Команды</button>
 </nav>
+
+<div class="modal hide" id="bcastModal">
+  <div class="sheet">
+    <h3>Рассылка</h3>
+    <textarea id="bcastText" rows="5" placeholder="Текст для всех пользователей"></textarea>
+    <div class="btnrow">
+      <button class="btn ghost" id="bcastCancel">Отмена</button>
+      <button class="btn primary" id="bcastSend">Отправить</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -337,103 +350,82 @@ if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#111419'); tg.setBac
 const BOT = 'gamma_zyzabot';
 
 const TITLES = {archive:'Архив чатов', chat:'Диалог', deleted:'Удалённые', burn:'Сгорающее',
-                modules:'Модули', prompts:'Промты', gifts:'Подарки',
-                settings:'Настройки', commands:'Команды'};
-const KEY = 'agamma.panel.v3';
+                modules:'Модули', prompts:'Промты', settings:'Настройки', commands:'Команды'};
+const KEY = 'agamma.panel.v4';
 const PRICE = 250;
 const DATA = {c:0, s:{ch:0,ms:0,dl:0,ed:0,md:0}, d:[], st:{}, mods:[], adm:0, own:{}, sec:{}};
 
 const CMDS = [
-  {c:'/start', t:'Главное меню', d:'Профиль, статус подключения и кнопки панели.', k:'gen'},
-  {c:'/help', t:'Как пользоваться', d:'Короткая инструкция по боту и режимам.', k:'gen'},
+  {c:'/start', t:'Главное меню', d:'Профиль, статус и кнопки.', k:'gen'},
+  {c:'/help', t:'Как пользоваться', d:'Короткая инструкция по боту.', k:'gen'},
   {c:'/vopros', t:'О боте', d:'Что умеет A-Gamma и на чём сделан.', k:'gen'},
-  {c:'/aboutme', t:'Что я о тебе знаю', d:'Сводка по вашей переписке. Нужно подключение.', k:'gen'},
-  {c:'/repley', t:'Диалоги и родство', d:'Разбор диалогов аккаунта: кто кем приходится.', k:'gen'},
   {c:'/reset', t:'Очистить контекст', d:'Начать разговор с чистого листа.', k:'gen'},
   {c:'/dir', t:'Агрессивный режим', d:'Резче и язвительнее, но по делу.', k:'gen'},
   {c:'/andir', t:'Спокойный режим', d:'Обычный доброжелательный тон.', k:'gen'},
   {c:'/autoai on', t:'Автоответ включить', d:'ИИ отвечает вместо вас, пока вы офлайн.', k:'gen'},
   {c:'/autoai off', t:'Автоответ выключить', d:'Отключает автоответы.', k:'gen'},
-  {c:'/promts', t:'Каталог промтов', d:'Список промтов, цены и кнопки покупки.', k:'gen'},
-  {c:'/promt', t:'Ввести код промта', d:'Открывает ввод кода доступа промта.', k:'gen'},
-  {c:'/adm', t:'Подключение Business', d:'Как подключить Telegram Business к боту.', k:'gen'},
-  {c:'/personal', t:'Личный бот', d:'Своя копия бота по токену от @BotFather.', k:'gen'},
+  {c:'/adm', t:'Подключение Business', d:'Как привязать Telegram Business.', k:'gen'},
   {c:'/mute', t:'Мут собеседника', d:'В бизнес-чате: его сообщения удаляются.', k:'gen'},
   {c:'/unmute', t:'Снять мут', d:'Возвращает сообщения собеседника.', k:'gen'},
   {c:'/spam 5 текст', t:'Повтор сообщения', d:'До 10 повторов с паузой.', k:'gen'},
+  {c:'/promts', t:'Каталог промтов', d:'Цены и кнопки покупки.', k:'gen'},
+
+  {c:'/aboutme', t:'Расскажи обо мне', d:'Что бот знает о вас по переписке.', k:'spy'},
+  {c:'/repley', t:'Расскажи о диалогах', d:'Разбор диалогов и кто кем приходится.', k:'spy'},
+  {c:'расскажи о @ник', t:'Расскажи о человеке', d:'Характер, интересы, как общаться.', k:'spy'},
+  {c:'/promt + «Досье»', t:'Досье на @ник', d:'Подробный портрет по переписке.', k:'spy'},
+  {c:'/promt + «Анализ тона»', t:'Тон переписки', d:'Настроение диалога и каждого участника.', k:'spy'},
+  {c:'/promt + «Пересказ»', t:'Что обсуждали', d:'Главное из переписки двух людей.', k:'spy'},
+  {c:'/promt + «Поиск»', t:'Найти в переписке', d:'Слово во всех сохранённых сообщениях.', k:'spy'},
+  {c:'/promt + «Выгрузка»', t:'Выгрузить диалог', d:'Переписка одним файлом.', k:'spy'},
+  {c:'/promt + «Кто больше пишет»', t:'Баланс диалога', d:'Кто пишет чаще и сколько.', k:'spy'},
 
   {c:'/users', t:'Пользователи', d:'Список всех, кто писал боту. Только админ.', k:'adm'},
-  {c:'/broadcast', t:'Рассылка', d:'Сообщение всем пользователям базы. Только админ.', k:'adm'},
+  {c:'/broadcast', t:'Рассылка', d:'Сообщение всем пользователям. Только админ.', k:'adm'},
   {c:'/tech', t:'Техническое состояние', d:'Версия, аптайм, модели. Только админ.', k:'adm'},
-  {c:'/biz', t:'Диагностика подключений', d:'Что Telegram реально отдаёт по каждому подключению.', k:'adm'},
-
-  {c:'/promt', pkey:'mood', t:'Анализ тона', d:'Настроение переписки и каждого участника.', k:'hid'},
-  {c:'/promt', pkey:'summary', t:'Пересказ переписки', d:'Пять пунктов: о чём говорили и что решили.', k:'hid'},
-  {c:'/promt', pkey:'archive', t:'Архив диалога', d:'Последние 100 сообщений переписки.', k:'hid'},
-  {c:'/promt', pkey:'balance', t:'Кто больше пишет', d:'Баланс сообщений в диалоге.', k:'hid'},
-  {c:'/promt', pkey:'words', t:'Частые слова', d:'Самые частые слова переписки.', k:'hid'},
-  {c:'/promt', pkey:'export', t:'Выгрузка диалога', d:'Переписка одним текстовым файлом.', k:'hid'},
-  {c:'/promt', pkey:'dossier', t:'Досье на человека', d:'Характер, интересы и как общаться.', k:'hid'},
-  {c:'/promt', pkey:'search', t:'Поиск по базе', d:'Находит слово во всех сообщениях.', k:'hid'},
-  {c:'/promt', pkey:'stats', t:'Статистика базы', d:'Сколько сообщений и чатов в архиве.', k:'hid'},
-  {c:'/promt', pkey:'top', t:'Топ диалогов', d:'Самые активные чаты.', k:'hid'},
-  {c:'/promt', pkey:'integrity', t:'Целостность базы', d:'Проверка таблиц и битых связей.', k:'hid'},
-  {c:'/promt', pkey:'tech', t:'Техническое состояние', d:'Версия, аптайм, модели.', k:'hid'},
-  {c:'/promt', pkey:'lerwaxi', t:'Язык Lerwaxi Mi', d:'Бот переходит на выдуманный язык.', k:'hid'},
-  {c:'/promt', pkey:'poet', t:'Режим поэта', d:'Отвечает стихами.', k:'hid'},
-  {c:'/promt', pkey:'mentor', t:'Наставник', d:'Объясняет по шагам, как учитель.', k:'hid'}
+  {c:'/biz', t:'Диагностика', d:'Что Telegram отдаёт по подключениям. Только админ.', k:'adm'}
 ];
 
 const PROMPTS = [
-  {k:'mood', n:'Анализ тона', d:'Настроение переписки: общее и у каждого участника, как менялось.', need:'pair'},
-  {k:'summary', n:'Пересказ переписки', d:'Пять пунктов: о чём говорили, что решили, что осталось открытым.', need:'pair'},
-  {k:'archive', n:'Архив диалога', d:'Последние 100 сообщений переписки двух человек.', need:'pair'},
-  {k:'balance', n:'Кто больше пишет', d:'Баланс сообщений в диалоге: кто пишет чаще.', need:'pair'},
+  {k:'mood', n:'Анализ тона', d:'Настроение переписки и участников.', need:'pair'},
+  {k:'summary', n:'Пересказ переписки', d:'Главное из диалога в пяти пунктах.', need:'pair'},
+  {k:'archive', n:'Архив диалога', d:'Последние 100 сообщений.', need:'pair'},
+  {k:'balance', n:'Кто больше пишет', d:'Баланс сообщений в диалоге.', need:'pair'},
   {k:'words', n:'Частые слова', d:'Самые частые слова переписки.', need:'pair'},
-  {k:'export', n:'Выгрузка диалога', d:'Переписка одним текстовым файлом.', need:'pair'},
-  {k:'dossier', n:'Досье на человека', d:'Характер, интересы, как общаться — по переписке.', need:'one'},
-  {k:'search', n:'Поиск по базе', d:'Находит слово во всех сохранённых сообщениях.', need:'text'},
-  {k:'stats', n:'Статистика базы', d:'Сколько сообщений, чатов и людей в архиве.', need:'none'},
-  {k:'top', n:'Топ диалогов', d:'Самые активные чаты по числу сообщений.', need:'none'},
-  {k:'integrity', n:'Целостность базы', d:'Проверяет таблицы и связи на битые записи.', need:'none'},
-  {k:'tech', n:'Техническое состояние', d:'Версия, аптайм и рабочие модели.', need:'none'},
-  {k:'lerwaxi', n:'Язык Lerwaxi Mi', d:'Бот переходит на выдуманный язык и отвечает на нём.', need:'none'},
-  {k:'poet', n:'Режим поэта', d:'Отвечает стихами с рифмой.', need:'none'},
-  {k:'mentor', n:'Наставник', d:'Объясняет по шагам, как терпеливый учитель.', need:'none'}
+  {k:'export', n:'Выгрузка диалога', d:'Переписка одним файлом.', need:'pair'},
+  {k:'dossier', n:'Досье на человека', d:'Характер и интересы по переписке.', need:'one'},
+  {k:'search', n:'Поиск по базе', d:'Слово во всех сообщениях.', need:'text'},
+  {k:'stats', n:'Статистика базы', d:'Сообщения, чаты, люди.', need:'none'},
+  {k:'top', n:'Топ диалогов', d:'Самые активные чаты.', need:'none'},
+  {k:'integrity', n:'Целостность базы', d:'Проверка таблиц и связей.', need:'none'},
+  {k:'tech', n:'Техническое состояние', d:'Версия, аптайм, модели.', need:'none'},
+  {k:'lerwaxi', n:'Язык Lerwaxi Mi', d:'Ответы на выдуманном языке.', need:'none'},
+  {k:'poet', n:'Режим поэта', d:'Отвечает стихами.', need:'none'},
+  {k:'mentor', n:'Наставник', d:'Объясняет по шагам.', need:'none'}
 ];
 
 const HOW = {
-  pair:'«/promt» → код → два юзернейма: @ник1 @ник2',
-  one:'«/promt» → код → один юзернейм: @ник',
-  text:'«/promt» → код → слово или фраза для поиска',
-  none:'«/promt» → код, больше ничего не нужно'
+  pair:'/promt → код → @ник1 @ник2',
+  one:'/promt → код → @ник',
+  text:'/promt → код → слово',
+  none:'/promt → код'
 };
 
 const MODULES = [
-  {id:'autoai', ico:'🤖', n:'ИИ-ответчик', d:'Отвечает вместо вас в бизнес-чатах.', cmd:'/autoai on',
-   how:'Напиши боту «/autoai on» — он начнёт отвечать в твоих бизнес-чатах, пока ты офлайн. Выключить: «/autoai off». Формат и текст ответа — в Настройках.'},
-  {id:'sales', ico:'💰', n:'Продажи', d:'Ведёт к сделке без давления.', cmd:'напиши @ник «текст»',
-   how:'Пиши боту так: напиши @покупатель «ваш текст» — он отправит сообщение от твоего лица и перепишет в продающем тоне. Нужен подключённый бизнес-чат.'},
-  {id:'support', ico:'🛟', n:'Поддержка', d:'Сначала решение, потом вопрос.', cmd:'/vopros',
-   how:'Напиши «/vopros» — увидишь, что умеет бот. Дальше просто присылай вопросы клиента, бот ответит в стиле поддержки.'},
-  {id:'digest', ico:'🧾', n:'Пересказ переписки', d:'Диалог в пять пунктов.', cmd:'/promt',
-   how:'Напиши «/promt», введи код промта «Пересказ переписки» и два юзернейма: @ник1 @ник2. Нужен купленный промт.'},
-  {id:'kin', ico:'👪', n:'Родство', d:'Кто кем приходится.', cmd:'/repley',
-   how:'Напиши «/repley» и юзернейм — бот разберёт диалоги аккаунта и скажет, кто кем приходится.'},
-  {id:'brief', ico:'✂️', n:'Кратко', d:'Не больше двух предложений.', cmd:'/andir',
-   how:'«/andir» — спокойный короткий режим. Он же возвращает обычный тон после агрессивного.'},
-  {id:'strict', ico:'🎩', n:'Строгий тон', d:'Официально и сухо.', cmd:'/dir',
-   how:'«/dir» — жёсткий деловой режим без эмодзи. Вернуть обычный: «/andir».'},
-  {id:'humor', ico:'😄', n:'Юмор', d:'Лёгкая ирония по делу.', cmd:'просто напиши',
-   how:'Включать не нужно: просто напиши сообщение обычным тоном — бот ответит живо и с иронией.'},
-  {id:'translate', ico:'🌍', n:'Переводчик', d:'Переводит, сохраняя тон.', cmd:'пришли текст',
-   how:'Пришли текст и напиши «переведи на английский» — бот переведёт и сохранит смысл и тон.'},
-  {id:'remind', ico:'🔔', n:'Напоминания', d:'С кем переписка затихла.', cmd:'/autoai on',
-   how:'Включи «/autoai on» — бот в ответах подсказывает, кому давно не отвечали и что стоит написать.'}
+  {id:'autoai', ico:'🤖', n:'ИИ-ответчик', d:'Отвечает вместо вас в бизнес-чатах.', cmd:'/autoai on'},
+  {id:'sales', ico:'💰', n:'Продажи', d:'Ведёт к сделке без давления.', cmd:'напиши @ник «текст»'},
+  {id:'support', ico:'🛟', n:'Поддержка', d:'Сначала решение, потом вопрос.', cmd:'/vopros'},
+  {id:'digest', ico:'🧾', n:'Пересказ переписки', d:'Диалог в пять пунктов.', cmd:'/promt'},
+  {id:'kin', ico:'👪', n:'Родство', d:'Кто кому и кем приходится.', cmd:'/repley'},
+  {id:'brief', ico:'✂️', n:'Кратко', d:'Не больше двух предложений.', cmd:'/andir'},
+  {id:'strict', ico:'🎩', n:'Строгий тон', d:'Официально и сухо.', cmd:'/dir'},
+  {id:'humor', ico:'😄', n:'Юмор', d:'Лёгкая ирония по делу.', cmd:'просто напиши'},
+  {id:'translate', ico:'🌍', n:'Переводчик', d:'Переводит, сохраняя тон.', cmd:'переведи на английский'},
+  {id:'remind', ico:'🔔', n:'Напоминания', d:'С кем переписка затихла.', cmd:'/autoai on'}
 ];
 
 const state = {cfg:null, filter:'all', query:'', mfilter:'all', cfilter:'gen', page:'archive',
-               installed:{}, applied:'', progress:{}, noPayload:false};
+               installed:{}, progress:{}, noPayload:false};
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -456,8 +448,8 @@ function avatarStyle(name){
   return 'background:linear-gradient(145deg,' + c1 + ',' + c2 + ')';
 }
 
-function avatar(name, username, cls, styleExtra){
-  const st = (styleExtra || '') + avatarStyle(name);
+function avatar(name, username, cls){
+  const st = avatarStyle(name);
   const letter = '<span>' + esc(initials(name)) + '</span>';
   if (!username) return '<div class="' + cls + '" style="' + st + '">' + letter + '</div>';
   return '<div class="' + cls + '" style="' + st + '"><img src="https://t.me/i/userpic/320/' +
@@ -485,14 +477,6 @@ async function decodePayload(){
       return JSON.parse(await new Response(stream).text());
     } catch(e) { return null; }
   }
-  m = h.match(/p=([A-Za-z0-9_-]+)/);
-  if (m) {
-    try {
-      const b = m[1].replace(/-/g,'+').replace(/_/g,'/');
-      const pad = b + '==='.slice((b.length + 3) % 4);
-      return JSON.parse(decodeURIComponent(escape(atob(pad))));
-    } catch(e) { return null; }
-  }
   return null;
 }
 
@@ -502,7 +486,7 @@ function openBot(payload){
 }
 
 function copy(text, msg){
-  try { navigator.clipboard.writeText(text); toast(msg || ('Скопировано: ' + text)); } catch(e) { toast('Не удалось скопировать'); }
+  try { navigator.clipboard.writeText(text); toast(msg || 'Скопировано'); } catch(e) { toast('Не удалось скопировать'); }
   haptic();
 }
 
@@ -519,13 +503,13 @@ function applyToggles(){
 }
 
 function statusPill(){
-  const pill = $('#bizPill');
-  pill.textContent = DATA.c ? '✅ Подключён' : (state.noPayload ? '⚪ Нет данных' : '⚪ Не подключён');
-  pill.style.background = DATA.c ? 'rgba(52,199,89,.14)' : '#222a35';
-  pill.style.color = DATA.c ? '#8fe3ab' : '#c2d2e2';
+  const line = $('#bizPill');
+  line.textContent = DATA.c ? 'Подключён' : (state.noPayload ? 'Нет данных' : 'Не подключён');
+  line.style.color = DATA.c ? '#8fd6a4' : '#7d8b9c';
   const b = $('#bizState');
-  if (b) b.textContent = DATA.c ? 'Подключён: бот видит чаты и обновляет архив.'
-    : 'Не подключён: Настройки → Telegram Business → Чат-боты → @gamma_zyzabot, затем /adm.';
+  if (b) b.textContent = DATA.c ? 'Подключён: бот видит чаты и ведёт архив.'
+    : 'Не подключён: откройте «Как подключить» и разрешите чтение, отправку и удаление сообщений.';
+  $('#adminBlock').classList.toggle('hide', !DATA.adm);
 }
 
 function dialogCard(d){
@@ -547,9 +531,9 @@ function renderArchive(){
   if (!DATA.c && !DATA.d.length) {
     $('#archList').innerHTML = state.noPayload
       ? '<div class="empty"><div class="big">🔄</div><h3>Данные не пришли</h3>' +
-        '<p>Ссылка на панель устарела или оборвалась. Откройте «🐸 Панелька» в меню бота (/start) заново.</p></div>'
+        '<p>Ссылка устарела. Откройте «🐸 Панелька» в меню бота (/start) заново.</p></div>'
       : '<div class="empty"><div class="big">🔌</div><h3>Бот не подключён</h3>' +
-        '<p>Подключите Telegram Business — архив начнёт наполняться: диалоги, медиа, удалённые и изменённые.</p></div>';
+        '<p>Подключите Telegram Business — архив начнёт наполняться.</p></div>';
     return;
   }
   if (!list.length) {
@@ -560,8 +544,8 @@ function renderArchive(){
   }
   const note = !DATA.c
     ? '<div class="card" style="border-color:#4a4030;background:#1d1b16;margin-bottom:10px">' +
-      '<p style="font-size:12.5px;color:#d8c49a">Подключение Telegram не подтверждено, ' +
-      'но архив в базе есть — показываю ' + DATA.d.length + ' диалог(ов).</p></div>'
+      '<p style="font-size:12.5px;color:#d8c49a">Подключение не подтверждено, но архив в базе есть — ' +
+      'показываю ' + DATA.d.length + ' диалог(ов).</p></div>'
     : '';
   $('#archList').innerHTML = note + list.map(dialogCard).join('');
 }
@@ -577,13 +561,13 @@ function renderChat(id){
       '<div class="meta">' + (m.r === 'me' ? 'вы' : esc(d.n)) + ' · ' + esc(m.s) + '</div></div></div>').join('');
   $('#chatView').innerHTML =
     '<div class="chathead"><button class="circ" data-back="archive" style="width:34px;height:34px;font-size:14px">←</button>' +
-    avatar(d.n, d.u, 'av', 'width:36px;height:36px;') +
+    avatar(d.n, d.u, 'av') +
     '<div class="grow"><div class="nm" style="font-size:15px;font-weight:600">' + esc(d.n) + '</div>' +
     '<div style="font-size:11.5px;color:var(--dim)">' + (d.u ? '@' + esc(d.u) : 'юзернейм скрыт') +
     ' · ' + d.c + ' сообщений</div></div>' +
     '<button class="circ" data-copy-username="' + esc(d.u) + '" style="width:34px;height:34px;font-size:13px">⧉</button></div>' +
     (msgs || '<div class="empty"><div class="big">💬</div><h3>Сообщений нет</h3><p>В этом диалоге пока пусто.</p></div>') +
-    '<div class="hint">Показаны последние сообщения диалога. Полный разбор — /repley в боте.</div>';
+    '<div class="hint">Показаны последние сообщения. Полный разбор — «Слежка» в командах.</div>';
   openPage('chat');
 }
 
@@ -592,7 +576,7 @@ function renderDeleted(){
   const total = DATA.s.dl || 0;
   $('#delCount').textContent = total;
   $('#delList').innerHTML = total
-    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'ico') + '<div class="grow"><h3>' + esc(d.n) +
+    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'av') + '<div class="grow"><h3>' + esc(d.n) +
         '</h3><p>Удалено: ' + d.dl + ' · всего в диалоге ' + d.c + '</p></div></div></div>').join('')
     : '<div class="empty"><div class="big">🗑</div><h3>Удалённых нет</h3><p>Сообщения, удалённые в подключённом чате, останутся здесь.</p></div>';
 }
@@ -602,18 +586,12 @@ function renderBurn(){
   const total = DATA.s.md || 0;
   $('#burnCount').textContent = total;
   $('#burnList').innerHTML = total
-    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'ico') + '<div class="grow"><h3>' + esc(d.n) +
+    ? list.map(d => '<div class="card"><div class="row">' + avatar(d.n, d.u, 'av') + '<div class="grow"><h3>' + esc(d.n) +
         '</h3><p>Медиа: ' + d.md + ' · сообщений: ' + d.c + '</p></div></div></div>').join('')
     : '<div class="empty"><div class="big">⏱</div><h3>Медиа нет</h3><p>Фото, видео, голосовые и файлы считаются здесь.</p></div>';
 }
 
-function modCatalog(){
-  if (!DATA.mods || !DATA.mods.length) return MODULES;
-  return DATA.mods.map(m => {
-    const local = MODULES.find(x => x.id === m[0]) || {};
-    return {id:m[0], n:m[1], d:m[2], how:m[3] || local.how || '', ico:local.ico || '🧩', cmd:local.cmd || ''};
-  });
-}
+function modCatalog(){ return MODULES; }
 
 function renderModules(){
   const ALL = modCatalog();
@@ -624,71 +602,33 @@ function renderModules(){
   }
   $('#modList').innerHTML = list.map(m => {
     const installed = !!state.installed[m.id];
-    const applied = state.applied === m.id;
     const p = state.progress[m.id] || 0;
     let actions = '';
     if (!installed) {
       actions = p > 0 && p < 100
         ? '<div class="bar"><i style="width:' + p + '%"></i></div>'
-        : '<button class="btn" data-install="' + m.id + '">Установить</button>';
-    } else if (!applied) {
-      actions = '<div class="btnrow"><button class="btn danger" data-remove="' + m.id + '">Удалить</button>' +
-                '<button class="btn primary" data-apply="' + m.id + '">Применить</button></div>';
+        : '<button class="btn primary" data-install="' + m.id + '">Установить</button>';
     } else {
       actions = '<div class="btnrow"><button class="btn danger" data-remove="' + m.id + '">Удалить</button>' +
-                '<button class="btn ghost" data-cmd="' + m.id + '">Команда</button></div>';
+                '<button class="btn ghost" data-copy="' + esc(m.cmd) + '">Команда</button></div>';
     }
-    const howto = installed
-      ? '<div class="how" style="margin-top:11px;padding-top:11px;border-top:1px solid var(--line);' +
-        'font-size:12.5px;color:#a9b7c6;line-height:1.55">' + esc(m.how) + '</div>' +
-        '<div style="margin-top:9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-        '<span style="font-size:11.5px;color:var(--dim)">Команда:</span>' +
-        '<span class="code">' + esc(m.cmd) + '</span></div>'
-      : '';
     return '<div class="card"><div class="row"><div class="ico">' + m.ico +
       '</div><div class="grow"><h3>' + esc(m.n) +
-      (applied ? ' <span class="badge ok">применён</span>' : '') + '</h3><p>' + esc(m.d) + '</p></div></div>' +
-      howto + actions + '</div>';
+      (installed ? ' <span class="badge ok">включён</span>' : '') + '</h3><p>' + esc(m.d) + '</p></div></div>' +
+      actions + '</div>';
   }).join('');
-}
-
-function showModuleCmd(id){
-  const m = modCatalog().find(x => x.id === id);
-  if (!m) return;
-  $('#modDetail').innerHTML = '<div class="card" style="margin-top:12px;border-color:#3b4d60">' +
-    '<h3>' + m.ico + ' ' + esc(m.n) + '</h3>' +
-    '<p style="margin-bottom:12px">' + esc(m.d) + '</p>' +
-    '<div style="font-size:12.5px;color:#a9b7c6;line-height:1.55">' + esc(m.how) + '</div>' +
-    '<div style="margin-top:12px"><b style="font-size:13.5px">Команда боту</b>' +
-    '<div class="code" style="margin-top:7px;display:inline-block">' + esc(m.cmd) + '</div></div>' +
-    '<button class="btn primary" style="margin-top:12px" data-copy="' + esc(m.cmd) + '">Скопировать команду</button>' +
-    '<button class="btn ghost" style="margin-top:8px" data-copy="/promt">Открыть ввод промта</button></div>';
 }
 
 function renderCommands(q){
   const list = CMDS.filter(c =>
     (state.cfilter === 'all' || c.k === state.cfilter) &&
     (!q || (c.c + ' ' + c.t + ' ' + c.d).toLowerCase().includes(q.toLowerCase())));
-  const isAdm = !!DATA.adm;
-  $('#cmdList').innerHTML = list.map(c => {
-    let chip = '';
-    if (c.k === 'hid') {
-      const code = (DATA.sec && DATA.sec[c.pkey]) || '';
-      if (code) {
-        chip = '<div class="code long" style="margin-top:8px">' + esc(code) + '</div>' +
-               '<button class="btn ghost small" style="margin-top:7px" data-copy="' + esc(code) + '">Скопировать код</button>';
-      } else {
-        const own = DATA.own && DATA.own[c.pkey];
-        chip = own ? '<div class="hint" style="text-align:left;margin-top:7px">Куплен, код — во вкладке «Промты».</div>'
-                   : '<div class="hint" style="text-align:left;margin-top:7px">Код скрыт. Покупается во вкладке «Промты» — ' + PRICE + ' ⭐.</div>';
-      }
-    }
-    return '<div class="cmd"><div class="grow"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-      '<span class="code">' + esc(c.c) + '</span>' +
-      '<span class="t">' + esc(c.t) + '</span></div>' +
-      '<div class="d">' + esc(c.d) + '</div>' + chip + '</div>' +
-      '<button class="cp" data-copy="' + esc(c.c) + '">⧉</button></div>';
-  }).join('') || '<div class="empty"><h3>Ничего не найдено</h3><p>Другое слово или другой раздел.</p></div>';
+  $('#cmdList').innerHTML = list.map(c =>
+    '<div class="cmd"><div class="grow"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<span class="code">' + esc(c.c) + '</span><span class="t">' + esc(c.t) + '</span></div>' +
+      '<div class="d">' + esc(c.d) + '</div></div>' +
+      '<button class="cp" data-copy="' + esc(c.c) + '">⧉</button></div>').join('')
+    || '<div class="empty"><h3>Ничего не найдено</h3><p>Другое слово или раздел.</p></div>';
   $('#cmdCount').textContent = list.length;
 }
 
@@ -716,18 +656,16 @@ function renderPrompts(){
     let button = '';
     if (s.state === 'admin') {
       price = '<span class="price free">бесплатно</span>';
-      button = '<button class="btn primary" style="margin-top:11px" data-use="' + p.k + '">Использовать</button>';
+      button = '<button class="btn primary" data-use="' + p.k + '">Использовать</button>';
     } else if (s.state === 'own') {
       price = '<span class="price free">активен</span>';
-      button = '<button class="btn primary" style="margin-top:11px" data-use="' + p.k + '">Использовать</button>' +
-               '<div class="days">Действует до ' + fmtDate(s.exp) + '</div>';
+      button = '<button class="btn primary" data-use="' + p.k + '">Использовать</button>';
     } else if (s.state === 'expired') {
-      button = '<button class="btn" style="margin-top:11px" data-buy="' + p.k + '">Купить снова — ' + PRICE + ' ⭐</button>' +
-               '<div class="days">Прошлый срок закончился ' + fmtDate(s.exp) + '</div>';
+      button = '<button class="btn" data-buy="' + p.k + '">Купить снова — ' + PRICE + ' ⭐</button>';
     } else {
-      button = '<button class="btn" style="margin-top:11px" data-buy="' + p.k + '">Купить за ' + PRICE + ' ⭐</button>';
+      button = '<button class="btn" data-buy="' + p.k + '">Купить за ' + PRICE + ' ⭐</button>';
     }
-    return '<div class="prompt"><div class="pt"><div class="grow"><h3>' + esc(p.n) + '</h3>' +
+    return '<div class="prompt"><div class="prow"><div class="grow"><h3>' + esc(p.n) + '</h3>' +
       '<div class="pd">' + esc(p.d) + '</div></div>' + price + '</div>' + button + '</div>';
   }).join('');
 }
@@ -740,17 +678,12 @@ function showPrompt(id){
   const codeBlock = code
     ? '<div class="codebox"><div class="code">' + esc(code) + '</div>' +
       '<button class="btn small ghost" data-copy="' + esc(code) + '">Копировать</button></div>'
-    : '<div class="hint" style="text-align:left;margin-top:8px">Код придёт в чат от бота один раз — сразу после оплаты. ' +
-      'Он же виден здесь, пока действует.</div>';
-  const until = s.exp ? ('Действует до ' + fmtDate(s.exp) + '.') : 'Срок — 7 дней с момента покупки.';
-  $('#prDetail').innerHTML = '<div class="card" style="margin-top:12px;border-color:#3b4d60">' +
-    '<h3>' + esc(p.n) + '</h3><p style="margin-bottom:10px">' + esc(p.d) + '</p>' +
-    '<div style="font-size:12.5px;color:#a9b7c6;line-height:1.6">' +
-      '<b style="color:#dbe7f3">Что ввести</b><br>' + HOW[p.need] + '<br><br>' +
-      '<b style="color:#dbe7f3">Что сделает бот</b><br>' + esc(p.d) + '<br><br>' +
-      '<b style="color:#dbe7f3">Сколько действует</b><br>' + until +
-      ' Код выдаётся один раз: после применения повторно бот его не присылает, ' +
-      'через неделю нужно покупать заново.' +
+    : '<div class="hint" style="text-align:left;margin-top:8px">Код придёт в чат один раз после оплаты.</div>';
+  const until = s.exp ? ('Действует до ' + fmtDate(s.exp) + '.') : 'Срок — 7 дней с покупки.';
+  $('#prDetail').innerHTML = '<div class="card detail" style="margin-top:12px;border-color:#3b4d60">' +
+    '<h3>' + esc(p.n) + '</h3><p>' + esc(p.d) + '</p>' +
+    '<div class="how"><b>Что ввести</b><br>' + HOW[p.need] +
+    '<br><br><b>Срок</b><br>' + until + ' Код выдаётся один раз, через неделю — покупать заново.' +
     '</div>' + codeBlock +
     '<button class="btn primary" style="margin-top:11px" data-copy="' + esc(HOW[p.need]) + '">Скопировать инструкцию</button>' +
     '<button class="btn ghost" style="margin-top:8px" data-openbot="promt">Открыть «/promt» в боте</button></div>';
@@ -776,15 +709,6 @@ function initUser(){
     encodeURIComponent(u.username) + '.jpg" alt="" onerror="this.style.display=\'none\'">'; }
   av.style.cssText += ';' + avatarStyle(name);
   if (!av.querySelector('img')) av.textContent = initials(name);
-}
-
-async function ping(){
-  const st = $('#pingState'); st.textContent = 'Проверяю…';
-  const t0 = performance.now();
-  try { await fetch('index.html?ping=' + Date.now(), {cache:'no-store'});
-    const ms = Math.round(performance.now() - t0);
-    st.textContent = 'Отклик: ' + ms + ' мс · ' + (ms < 400 ? 'хорошо' : ms < 900 ? 'нормально' : 'медленно');
-  } catch(e) { st.textContent = 'Нет связи'; }
 }
 
 function snow(){
@@ -815,6 +739,13 @@ function snow(){
     }
     el.appendChild(box);
   });
+}
+
+function b64url(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 
 function bind(){
@@ -851,21 +782,10 @@ function bind(){
 
     const rem = e.target.closest('[data-remove]');
     if (rem) { const id = rem.dataset.remove; delete state.installed[id];
-      if (state.applied === id) state.applied = '';
-      localStorage.setItem('agamma.mods', JSON.stringify(state.installed));
-      localStorage.setItem('agamma.applied', state.applied);
-      renderModules(); $('#modDetail').innerHTML = ''; toast('Модуль удалён'); haptic(); return; }
-
-    const app = e.target.closest('[data-apply]');
-    if (app) { const id = app.dataset.apply; state.applied = id;
-      localStorage.setItem('agamma.applied', id);
-      renderModules(); toast('Модуль применён'); haptic(); return; }
-
-    const cmdc = e.target.closest('[data-cmd]');
-    if (cmdc) { showModuleCmd(cmdc.dataset.cmd); return; }
+      openBot('moff_' + id); renderModules(); toast('Модуль удалён в боте'); haptic(); return; }
 
     const buy = e.target.closest('[data-buy]');
-    if (buy) { openBot('buy_' + buy.dataset.buy); toast('Счёт придёт в чат с ботом'); haptic(); return; }
+    if (buy) { openBot('buy_' + buy.dataset.buy); toast('Счёт придёт в чат'); haptic(); return; }
 
     const use = e.target.closest('[data-use]');
     if (use) { showPrompt(use.dataset.use); return; }
@@ -874,13 +794,12 @@ function bind(){
     if (openb) { openBot(openb.dataset.openbot); return; }
 
     const cp = e.target.closest('[data-copy]');
-    if (cp) { copy(cp.dataset.copy, 'Скопировано'); return; }
+    if (cp) { copy(cp.dataset.copy); return; }
 
     const tr = e.target.closest('.toggle');
     if (tr) {
       const k = tr.dataset.toggle;
       if (k === 'autoai' || k === 'afk') {
-        toast('Переключается в боте: /autoai on или /autoai off');
         copy('/autoai ' + (DATA.st[k === 'autoai' ? 'ai' : 'afk'] === '1' ? 'off' : 'on'), 'Команда скопирована');
         return;
       }
@@ -888,21 +807,25 @@ function bind(){
     }
 
     if (e.target.id === 'copyId') { copy($('#userId').textContent, 'ID скопирован'); return; }
-    if (e.target.id === 'pingBtn') { ping(); return; }
     if (e.target.id === 'btnRefresh') { location.reload(); return; }
     if (e.target.id === 'btnClose') { if (tg) tg.close(); return; }
-    if (e.target.id === 'bizBtn') { toast('В боте: /adm'); copy('/adm', 'Команда скопирована'); return; }
-    if (e.target.id === 'personalBtn') { toast('В боте: /personal'); copy('/personal', 'Команда скопирована'); return; }
+    if (e.target.id === 'bizBtn') { openBot('connect'); return; }
+    if (e.target.id === 'personalBtn') { openBot('mirror'); return; }
+    if (e.target.id === 'bcastBtn') { $('#bcastModal').classList.remove('hide'); return; }
+    if (e.target.id === 'bcastCancel') { $('#bcastModal').classList.add('hide'); return; }
+    if (e.target.id === 'bcastSend') {
+      const text = ($('#bcastText').value || '').trim();
+      if (!text) { toast('Пустой текст'); return; }
+      $('#bcastModal').classList.add('hide');
+      openBot('bcast' + b64url(text.slice(0, 1200)));
+      return;
+    }
   });
 
   $('#archSearch').addEventListener('input', e => { state.query = e.target.value; renderArchive(); });
   $('#cmdSearch').addEventListener('input', e => renderCommands(e.target.value));
   $('#autoFormat').addEventListener('change', e => {
-    toast('Формат меняется в боте: /autoai on'); DATA.st.fmt = e.target.value; applyToggles();
-  });
-  const ap = $('#autoPrompt');
-  if (ap) ap.addEventListener('change', () => {
-    DATA.st.pr = ap.value; toast('Текст автоответа применяет бот — сохраните его командой в чате');
+    DATA.st.fmt = e.target.value; toast('Формат меняется в боте: /autoai on');
   });
 }
 
@@ -916,20 +839,18 @@ async function installModule(id){
     if (state.progress[id] >= 100) {
       clearInterval(t); delete state.progress[id];
       state.installed[id] = true;
-      try { localStorage.setItem('agamma.mods', JSON.stringify(state.installed)); } catch(e){}
-      renderModules(); toast('Модуль установлен'); haptic(); beep();
+      try { localStorage.setItem(KEY + '.mods', JSON.stringify(state.installed)); } catch(e){}
+      renderModules(); openBot('mod_' + id); toast('Модуль включён в боте'); haptic(); beep();
     }
-  }, 90);
+  }, 80);
 }
 
 function boot(){
   state.cfg = loadCfg();
-  try { state.installed = JSON.parse(localStorage.getItem('agamma.mods') || '{}'); } catch(e){ state.installed = {}; }
-  try { state.applied = localStorage.getItem('agamma.applied') || ''; } catch(e){}
-
   snow();
   initUser(); bind(); applyToggles();
-  renderCommands(''); renderModules(); renderPrompts(); renderArchive(); renderDeleted(); renderBurn();
+  renderCommands(''); renderModules(); renderPrompts();
+  renderArchive(); renderDeleted(); renderBurn();
   statusPill(); openPage('archive');
 
   decodePayload().then(p => {
@@ -939,12 +860,16 @@ function boot(){
       return;
     }
     DATA.c = p.c ? 1 : 0; DATA.s = p.s || DATA.s; DATA.d = p.d || []; DATA.st = p.st || {};
-    DATA.mods = p.mods || []; DATA.adm = p.adm || 0; DATA.own = p.own || {}; DATA.sec = p.sec || {};
-    if (DATA.st.mod) { state.applied = DATA.st.mod; state.installed[DATA.st.mod] = true; }
+    DATA.adm = p.adm || 0; DATA.own = p.own || {}; DATA.sec = p.sec || {};
+    const installedList = (DATA.st && DATA.st.mods) ? DATA.st.mods : [];
+    state.installed = {};
+    installedList.forEach(m => { state.installed[m] = true; });
+    try { localStorage.setItem(KEY + '.mods', JSON.stringify(state.installed)); } catch(e){}
     if (DATA.st.pr) { const pr = $('#autoPrompt'); if (pr) pr.value = DATA.st.pr; }
     if (DATA.st.fmt) { const sel = $('#autoFormat'); if (sel) sel.value = DATA.st.fmt; }
     statusPill(); applyToggles();
-    renderArchive(); renderDeleted(); renderBurn(); renderModules(); renderPrompts(); renderCommands($('#cmdSearch').value);
+    renderArchive(); renderDeleted(); renderBurn(); renderModules(); renderPrompts();
+    renderCommands($('#cmdSearch').value);
   });
 
   if (tg && tg.CloudStorage) {

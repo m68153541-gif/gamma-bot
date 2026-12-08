@@ -447,7 +447,7 @@ def panel_archive(cids: list[str], dialogs: int = 6, per_dialog: int = 8) -> lis
         d["m"] = [
             {
                 "r": "me" if r.get("role") == "me" else "in",
-                "t": (r.get("text") or "")[:90],
+                "t": (r.get("text") or "")[:300],
                 "s": (r.get("ts") or "")[11:16],
                 "x": int(r.get("deleted") or 0),
                 "e": int(r.get("edited") or 0),
@@ -512,7 +512,7 @@ def panel_dialogs(cids: list[str], limit: int = 8) -> list[dict]:
             "dl": int(r.get("dl") or 0),
             "ed": int(r.get("ed") or 0),
             "md": int(r.get("md") or 0),
-            "l": (r.get("last") or "")[:40],
+            "l": (r.get("last") or "")[:90],
         })
     return out
 
