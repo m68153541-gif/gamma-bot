@@ -212,7 +212,7 @@ dp = Dispatcher()
 last_request: dict[int, float] = {}
 
 ADMIN_ID = 8513244807
-BOT_VERSION = "1.31.0"
+BOT_VERSION = "1.31.1"
 
 CHANNEL_USERNAME = (os.getenv("REQUIRED_CHANNEL") or "@Geto1p1p1p1p").strip()
 CHANNEL_URL = f"https://t.me/{CHANNEL_USERNAME.lstrip('@')}"
@@ -1866,15 +1866,8 @@ def menu_keyboard(link: str | None = None) -> InlineKeyboardMarkup:
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [panel, InlineKeyboardButton(text="🪞 Зеркало", url=MIRROR_URL)],
-            [
-                InlineKeyboardButton(text="🔌 Подключить", callback_data="conn_help"),
-                InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
-            ],
-            [
-                InlineKeyboardButton(text="🧠 Режим", callback_data="mode_toggle"),
-                InlineKeyboardButton(text="📖 Что умею", callback_data="about_bot"),
-            ],
+            [panel, InlineKeyboardButton(text="🪞 Зеркало", callback_data="menu_mirror")],
+            [InlineKeyboardButton(text="⌘ Команды", callback_data="menu_commands")],
             [InlineKeyboardButton(text="🆘 Помощь", url=SUPPORT_URL)],
         ]
     )
@@ -2014,11 +2007,11 @@ PERSONAL_WAIT_SECONDS = 900
 def personal_intro_text() -> str:
     return (
         "🪞 <b>Зеркало</b>\n\n"
-        "Это твой собственный бот-копия A-Gamma: тот же мозг, твоё имя и юзернейм.\n\n"
-        "Нажми кнопку ниже — откроется окно Telegram «Создание бота»: "
-        "впиши имя, юзернейм должен заканчиваться на «bot», нажми «Создать». "
-        "Дальше Telegram сам пришлёт токен, а я подниму копию.\n\n"
-        "Если окно не открылось — пришли токен сюда вручную."
+        "Создай своего бота — копию A-Gamma — или подключи готового из @BotFather.\n\n"
+        "Нажми «Создать бота»: откроется окно Telegram, впиши имя "
+        "(юзернейм заканчивается на «bot») и нажми «Создать». "
+        "Telegram пришлёт токен, я подниму копию с тем же мозгом.\n\n"
+        "Уже есть бот? Отправь в этот чат токен из @BotFather."
     )
 
 
@@ -2123,6 +2116,70 @@ async def start_personal_clone(owner_id: int, token: str) -> bool:
 
     PERSONAL_TASKS[owner_id] = asyncio.create_task(runner())
     return True
+
+
+@dp.callback_query(F.data == "menu_main")
+async def on_menu_main(callback: CallbackQuery) -> None:
+    if callback.message is None or callback.from_user is None:
+        await callback.answer()
+        return
+    uid = callback.from_user.id
+    cids = panel_cids(uid)
+    await callback.message.answer(
+        await main_menu_text(uid),
+        parse_mode="HTML",
+        reply_markup=menu_keyboard(panel_link(panel_connected(cids), cids, uid)),
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "menu_commands")
+async def on_menu_commands(callback: CallbackQuery) -> None:
+    if callback.message is None:
+        await callback.answer()
+        return
+    await callback.message.answer(
+        "⌘ <b>Команды</b>\n\n"
+        "<blockquote>"
+        "🧠 Режим — обычный или агрессивный\n"
+        "📡 Статус подключения\n"
+        "🔌 Как подключить аккаунт\n"
+        "📖 Что умею — без списка команд"
+        "</blockquote>\n\n"
+        "Все команды, промты и модули — в панельке, вкладка «Команды».",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="🧠 Режим", callback_data="mode_toggle"),
+                    InlineKeyboardButton(text="📡 Статус", callback_data="conn_status"),
+                ],
+                [InlineKeyboardButton(text="🔌 Как подключить", callback_data="conn_help")],
+                [InlineKeyboardButton(text="📖 Что умею", callback_data="about_bot")],
+                [InlineKeyboardButton(text="← Главное меню", callback_data="menu_main")],
+            ]
+        ),
+    )
+    await callback.answer()
+
+
+@dp.callback_query(F.data == "menu_mirror")
+async def on_menu_mirror(callback: CallbackQuery) -> None:
+    if callback.message is None or callback.from_user is None:
+        await callback.answer()
+        return
+    PERSONAL_AWAIT[callback.from_user.id] = time.monotonic() + PERSONAL_WAIT_SECONDS
+    await callback.message.answer(
+        personal_intro_text(),
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="🪞 Создать бота", url=MIRROR_URL)],
+                [InlineKeyboardButton(text="🏛 Главное меню", callback_data="menu_main")],
+            ]
+        ),
+    )
+    await callback.answer()
 
 
 @dp.callback_query(F.data == "conn_help")
